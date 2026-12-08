@@ -1,6 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-    <Sdk Name="StuDev.AotAnywhere" Version="1.2.0"/>
+    <Sdk Name="StuDev.AotAnywhere" Version="1.2.1"/>
 
     <ItemGroup>
         <ProjectReference Include="..\Preagonal.Scripting.GS2Compiler\Preagonal.Scripting.GS2Compiler.csproj"/>
@@ -14,7 +14,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Update="StuDev.AotAnywhere" Version="1.2.0"/>
+        <PackageReference Update="StuDev.AotAnywhere" Version="1.2.1"/>
     </ItemGroup>
 
     <PropertyGroup>
