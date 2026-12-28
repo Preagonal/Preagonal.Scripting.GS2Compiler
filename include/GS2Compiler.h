@@ -35,6 +35,10 @@ namespace gs2compiler_native
 
     DLL_EXPORT CompilerResponse compile_code(const char* code, const char* type, const char* name);
 
+    DLL_EXPORT CompilerResponse compile_gs1_code_no_header(const char* code);
+
+    DLL_EXPORT CompilerResponse compile_gs1_code(const char* code, const char* type, const char* name);
+
     // Releases all response allocations and clears the response. Strings are UTF-8.
     DLL_EXPORT void free_response(CompilerResponse* response);
 

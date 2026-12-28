@@ -34,7 +34,7 @@ These inline bindings call the C# native exports and copy the results into the r
 state. The C++ binding exposes the headerless compilation path used by gserver.
 
 For direct C ABI calls, `<GS2Compiler.h>` declares the exports (inside `gs2compiler_native` for C++). `JoinedClasses` is an array of UTF-8 string pointers with `JoinedClassesCount` entries. Release every returned response with
-`free_response(&response)`; this frees the error text, bytecode, and class strings and clears the response. Compilation is stateless: `compile_code_no_header(code)` and `compile_code(code, type, name)` take no context argument.
+`free_response(&response)`; this frees the error text, bytecode, and class strings and clears the response. Compilation is stateless. `compile_code_no_header(code)` and `compile_code(code, type, name)` use GS2 grammar; `compile_gs1_code_no_header(code)` and `compile_gs1_code(code, type, name)` use GS1 grammar. The headered functions default null `type` and `name` to `"weapon"` and `"npc"`, respectively.
 
 The native integration regression can be built against a published library:
 
