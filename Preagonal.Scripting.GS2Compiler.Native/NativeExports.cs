@@ -9,7 +9,7 @@ public static unsafe class NativeExports
 	[StructLayout(LayoutKind.Sequential)]
 	public struct Response
 	{
-		[MarshalAs(UnmanagedType.I1)] public bool   Success;
+		public                               byte   Success;
 		public                               IntPtr ErrMsg;
 		public                               IntPtr ByteCode;
 		public                               uint   ByteCodeSize;
@@ -25,16 +25,27 @@ public static unsafe class NativeExports
 
 	private static Response Compile(byte* code, byte* type, byte* name, bool withHeader)
 	{
-		var result = Interface.CompileCode(Utf8(code), Utf8(type) ?? "weapon", Utf8(name) ?? "npc", withHeader);
-		return new()
+		try
 		{
-			Success            = result.Success,
-			JoinedClasses      = Copy(result.JoinedClasses),
-			JoinedClassesCount = (uint)result.JoinedClasses.Length,
-			ErrMsg             = result.ErrMsg == null ? IntPtr.Zero : Marshal.StringToCoTaskMemUTF8(result.ErrMsg),
-			ByteCode           = result.ByteCode.Length == 0 ? IntPtr.Zero : Copy(result.ByteCode),
-			ByteCodeSize       = (uint)result.ByteCode.Length,
-		};
+			var result = Interface.CompileCode(Utf8(code), Utf8(type) ?? "weapon", Utf8(name) ?? "npc", withHeader);
+			return new()
+			{
+				Success            = result.Success ? (byte)1 : (byte)0,
+				JoinedClasses      = Copy(result.JoinedClasses),
+				JoinedClassesCount = (uint)result.JoinedClasses.Length,
+				ErrMsg             = result.ErrMsg == null ? IntPtr.Zero : Marshal.StringToCoTaskMemUTF8(result.ErrMsg),
+				ByteCode           = result.ByteCode.Length == 0 ? IntPtr.Zero : Copy(result.ByteCode),
+				ByteCodeSize       = (uint)result.ByteCode.Length,
+			};
+		}
+		catch (Exception exception)
+		{
+			return new()
+			{
+				Success = 0,
+				ErrMsg  = Marshal.StringToCoTaskMemUTF8(exception.Message),
+			};
+		}
 	}
 
 	[UnmanagedCallersOnly(EntryPoint = "free_response")]

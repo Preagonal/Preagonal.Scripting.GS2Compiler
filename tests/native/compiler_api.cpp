@@ -21,6 +21,9 @@ int main()
     auto error = gs2compiler_native::compile_code_no_header("function {");
     assert(!error.Success && error.ErrMsg && !error.ByteCode && !error.JoinedClassesCount);
     gs2compiler_native::free_response(&error);
+    auto exception = gs2compiler_native::compile_code_no_header("function test() { goto missing; }");
+    assert(!exception.Success && exception.ErrMsg && std::strstr(exception.ErrMsg, "goto to undefined label"));
+    gs2compiler_native::free_response(&exception);
     for (int i = 0; i < 100; ++i)
     {
         auto raw = gs2compiler_native::compile_code_no_header("join(\"native\");");
