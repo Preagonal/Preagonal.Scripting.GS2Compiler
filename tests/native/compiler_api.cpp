@@ -24,6 +24,34 @@ int main()
     auto exception = gs2compiler_native::compile_code_no_header("function test() { goto missing; }");
     assert(!exception.Success && exception.ErrMsg && std::strstr(exception.ErrMsg, "goto to undefined label"));
     gs2compiler_native::free_response(&exception);
+    const char* gs1Script = "//#CLIENTSIDE\nif(created){messageHey;}";
+    auto gs1 = gs2compiler_native::compile_gs1_code_no_header(gs1Script);
+    auto gs1Spaced = gs2compiler_native::compile_gs1_code_no_header("//#CLIENTSIDE\nif(created){message Hey;}");
+    assert(gs1.Success && gs1.ByteCode && gs1.ByteCodeSize);
+    assert(gs1Spaced.Success && gs1.ByteCodeSize == gs1Spaced.ByteCodeSize);
+    assert(std::memcmp(gs1.ByteCode, gs1Spaced.ByteCode, gs1.ByteCodeSize) == 0);
+    auto gs2Spaced = gs2compiler_native::compile_code_no_header("//#CLIENTSIDE\nif(created){message Hey;}");
+    assert(!gs2Spaced.Success && gs2Spaced.ErrMsg);
+    gs2compiler_native::free_response(&gs2Spaced);
+    auto gs1Header = gs2compiler_native::compile_gs1_code(gs1Script, "weapon", "gs1test");
+    const char* info = "weapon,gs1test,0,";
+    auto infoSize = std::strlen(info);
+    assert(gs1Header.Success && gs1Header.ByteCodeSize == 3 + infoSize + gs1.ByteCodeSize);
+    assert(gs1Header.ByteCode[0] == 0xAC && gs1Header.ByteCode[1] == 0 && gs1Header.ByteCode[2] == infoSize);
+    assert(std::memcmp(gs1Header.ByteCode + 3, info, infoSize) == 0);
+    assert(std::memcmp(gs1Header.ByteCode + 3 + infoSize, gs1.ByteCode, gs1.ByteCodeSize) == 0);
+    auto gs1Default = gs2compiler_native::compile_gs1_code(gs1Script, nullptr, nullptr);
+    auto gs1Explicit = gs2compiler_native::compile_gs1_code(gs1Script, "weapon", "npc");
+    assert(gs1Default.Success && gs1Explicit.Success && gs1Default.ByteCodeSize == gs1Explicit.ByteCodeSize);
+    assert(std::memcmp(gs1Default.ByteCode, gs1Explicit.ByteCode, gs1Default.ByteCodeSize) == 0);
+    auto gs1Error = gs2compiler_native::compile_gs1_code_no_header("function {");
+    assert(!gs1Error.Success && gs1Error.ErrMsg && !gs1Error.ByteCode && !gs1Error.JoinedClassesCount);
+    gs2compiler_native::free_response(&gs1Error);
+    gs2compiler_native::free_response(&gs1Explicit);
+    gs2compiler_native::free_response(&gs1Default);
+    gs2compiler_native::free_response(&gs1Header);
+    gs2compiler_native::free_response(&gs1Spaced);
+    gs2compiler_native::free_response(&gs1);
     for (int i = 0; i < 100; ++i)
     {
         auto raw = gs2compiler_native::compile_code_no_header("join(\"native\");");

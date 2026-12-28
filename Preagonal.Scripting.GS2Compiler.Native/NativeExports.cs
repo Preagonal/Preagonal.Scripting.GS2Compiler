@@ -18,16 +18,22 @@ public static unsafe class NativeExports
 	}
 
 	[UnmanagedCallersOnly(EntryPoint = "compile_code_no_header")]
-	public static Response CompileCodeNoHeader(byte* code) => Compile(code, null, null, false);
+	public static Response CompileCodeNoHeader(byte* code) => Compile(code, null, null, false, ScriptGrammar.GS2);
 
 	[UnmanagedCallersOnly(EntryPoint = "compile_code")]
-	public static Response CompileCode(byte* code, byte* type, byte* name) => Compile(code, type, name, true);
+	public static Response CompileCode(byte* code, byte* type, byte* name) => Compile(code, type, name, true, ScriptGrammar.GS2);
 
-	private static Response Compile(byte* code, byte* type, byte* name, bool withHeader)
+	[UnmanagedCallersOnly(EntryPoint = "compile_gs1_code_no_header")]
+	public static Response CompileGs1CodeNoHeader(byte* code) => Compile(code, null, null, false, ScriptGrammar.GS1);
+
+	[UnmanagedCallersOnly(EntryPoint = "compile_gs1_code")]
+	public static Response CompileGs1Code(byte* code, byte* type, byte* name) => Compile(code, type, name, true, ScriptGrammar.GS1);
+
+	private static Response Compile(byte* code, byte* type, byte* name, bool withHeader, ScriptGrammar grammar)
 	{
 		try
 		{
-			var result = Interface.CompileCode(Utf8(code), Utf8(type) ?? "weapon", Utf8(name) ?? "npc", withHeader);
+			var result = Interface.CompileCode(Utf8(code), Utf8(type) ?? "weapon", Utf8(name) ?? "npc", withHeader, grammar);
 			return new()
 			{
 				Success            = result.Success ? (byte)1 : (byte)0,
