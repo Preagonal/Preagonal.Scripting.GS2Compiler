@@ -141,31 +141,67 @@ internal static class GS2Compiler
 	{
 		public static ParseResult Parse(string code)
 		{
-			var result = Parse(code, PredictionMode.SLL);
+			ParseResult result;
+			try
+			{
+				result = Parse(code, PredictionMode.SLL, streaming: true);
+			}
+			catch (Exception ex) when (ex is FormatException or OverflowException)
+			{
+				// Finish parsing before reporting a numeric conversion error in an earlier declaration.
+				result = Parse(code, PredictionMode.SLL, streaming: false);
+			}
+
 			// A failed lexer may have already consumed input. Retry with a fresh lexer and parser.
-			return result.Program != null ? result : Parse(code, PredictionMode.LL);
+			return result.Program != null ? result : Parse(code, PredictionMode.LL, streaming: false);
 		}
 
-		private static ParseResult Parse(string code, PredictionMode mode)
+		private static ParseResult Parse(string code, PredictionMode mode, bool streaming)
 		{
 			try
 			{
 				var input    = CharStreams.fromString(code);
-				var lexer    = new GS2Lexer(input);
-				var tokens   = new CommonTokenStream(lexer);
-				var parser   = new GS2Parser(tokens);
+				var lexer    = streaming ? new VisibleLexer(input) : new GS2Lexer(input);
 				var listener = new ThrowingErrorListener();
 				lexer.RemoveErrorListeners();
-				parser.RemoveErrorListeners();
 				lexer.AddErrorListener(listener);
+				ITokenStream tokens = streaming ? new UnbufferedTokenStream(lexer) : new CommonTokenStream(lexer);
+				var          parser = new GS2Parser(tokens);
+				parser.RemoveErrorListeners();
 				parser.AddErrorListener(listener);
 				parser.Interpreter.PredictionMode = mode;
-				var script = parser.script();
-				return parser.NumberOfSyntaxErrors == 0 ? new(new Builder().Build(script), null) : new(null, ErrorMessage(code, 1));
+
+				var declarations = streaming ? StreamDeclarations(parser) : parser.script().declaration();
+				var program      = new Builder().Build(declarations);
+				return parser.NumberOfSyntaxErrors == 0 ? new(program, null) : new(null, ErrorMessage(code, 1));
 			}
 			catch (ParseFailure ex)
 			{
 				return new(null, ErrorMessage(code, ex.Line));
+			}
+		}
+
+		// UnbufferedTokenStream includes hidden tokens unless the lexer filters them.
+		private sealed class VisibleLexer(ICharStream input) : GS2Lexer(input)
+		{
+			public override IToken NextToken()
+			{
+				IToken token;
+				do token = base.NextToken();
+				while (token.Channel != DefaultTokenChannel && token.Type != TokenConstants.EOF);
+				return token;
+			}
+		}
+
+		// Mirror the GS2 script rule (declaration* EOF) without retaining the whole parse tree.
+		private static IEnumerable<GS2Parser.DeclarationContext> StreamDeclarations(GS2Parser parser)
+		{
+			while (parser.CurrentToken.Type != TokenConstants.EOF)
+			{
+				var position    = parser.TokenStream.Index;
+				var declaration = parser.declaration();
+				if (parser.TokenStream.Index <= position) throw new ParseFailure(parser.CurrentToken.Line);
+				yield return declaration;
 			}
 		}
 
@@ -176,11 +212,11 @@ internal static class GS2Compiler
 			private          bool                                        _comparisonContext;
 			private          int                                         _lambdaId = 1;
 
-			public ProgramNode Build(GS2Parser.ScriptContext context)
+			public ProgramNode Build(IEnumerable<GS2Parser.DeclarationContext> declarations)
 			{
 				List<ProgramItem> items         = [];
 				var               gs1EventFlags = 0;
-				foreach (var declaration in context.declaration())
+				foreach (var declaration in declarations)
 				{
 					if (declaration.constDeclaration() is { } constDeclaration) BuildConst(constDeclaration);
 					else if (declaration.enumDeclaration() is { } enumDeclaration) BuildEnum(enumDeclaration);
