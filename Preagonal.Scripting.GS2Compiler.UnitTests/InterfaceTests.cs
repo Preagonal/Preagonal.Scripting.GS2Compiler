@@ -86,6 +86,23 @@ public class InterfaceTests : TestBase
 		Assert.Equal(defaultResult.ByteCode, explicitResult.ByteCode);
 	}
 
+	[Theory]
+	[InlineData("this.x == 3")]
+	[InlineData("this.x != 3")]
+	[InlineData("this.x < 3")]
+	[InlineData("this.x >= 3")]
+	[InlineData("this.x ^ 3")]
+	public void Given_binary_expression_When_compiling_with_gs1_Then_bytecode_matches_gs2(string expression)
+	{
+		var source = $"function test() {{ this.value = {expression}; }}";
+		var gs1    = Interface.CompileCode(source, withHeader: false, grammar: ScriptGrammar.GS1);
+		var gs2    = Interface.CompileCode(source, withHeader: false, grammar: ScriptGrammar.GS2);
+
+		Assert.True(gs1.Success, gs1.ErrMsg);
+		Assert.True(gs2.Success, gs2.ErrMsg);
+		Assert.Equal(gs2.ByteCode, gs1.ByteCode);
+	}
+
 	[Fact]
 	public void Given_common_script_When_compiling_with_gs1_or_gs2_grammar_Then_bytecode_matches()
 	{

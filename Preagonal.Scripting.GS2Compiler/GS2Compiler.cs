@@ -3476,7 +3476,7 @@ internal static class GS2Compiler
 			};
 	}
 
-	private sealed class BytecodeWriter
+	internal sealed class BytecodeWriter
 	{
 		private readonly int                     _gs1EventFlags;
 		private readonly ScriptGrammar           _grammar;
@@ -3818,7 +3818,7 @@ internal static class GS2Compiler
 		Object,
 	}
 
-	private enum Op : byte
+	internal enum Op : byte
 	{
 		None                = 0,
 		SetIndex            = 1,
