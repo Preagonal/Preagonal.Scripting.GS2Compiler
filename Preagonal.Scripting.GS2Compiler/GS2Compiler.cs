@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -3567,54 +3568,58 @@ internal static class GS2Compiler
 
 		private void RedirectSetIndexTargets()
 		{
-			var instructions = ReadInstructions();
-			var byOpIndex    = instructions.ToDictionary(instruction => instruction.OpIndex);
-			foreach (var instruction in instructions.OrderByDescending(instruction => instruction.Offset))
+			if (_code.Count == 0) return;
+
+			// Every instruction consumes at least one byte. Decode into one arena in opcode order.
+			var arena = ArrayPool<Instruction>.Shared.Rent(_code.Count);
+			try
 			{
-				if (!(IsTargetInstruction(instruction.Op) || instruction.Op == Op.SetIndex) || instruction.OperandOffset == null || instruction.OperandValue == null) continue;
-				var target = ResolveSetIndexTarget(instruction.OperandValue.Value, byOpIndex, _grammar == ScriptGrammar.GS1 ? instruction.Op : Op.None);
-				if (target == instruction.OperandValue.Value) continue;
-				WriteDynamicNumber(instruction.OperandOffset.Value, target);
+				var instructions = ReadInstructions(arena);
+				// Work backwards so widening an operand cannot move a pending patch.
+				for (var index = instructions.Length - 1; index >= 0; index--)
+				{
+					ref readonly var instruction = ref instructions[index];
+					if (!(IsTargetInstruction(instruction.Op) || instruction.Op == Op.SetIndex) || instruction.OperandValue is not { } value) continue;
+					var target = ResolveSetIndexTarget(value, instructions, _grammar == ScriptGrammar.GS1 ? instruction.Op : Op.None, index + 1);
+					if (target != value) WriteDynamicNumber(instruction.OperandOffset, target);
+				}
+			}
+			finally
+			{
+				ArrayPool<Instruction>.Shared.Return(arena);
 			}
 		}
 
-		private static int ResolveSetIndexTarget(int target, Dictionary<int, Instruction> instructions, Op sourceOp)
+		private static int ResolveSetIndexTarget(int target, Span<Instruction> instructions, Op sourceOp, int visitId)
 		{
-			HashSet<int> visited = [];
-			while (visited.Add(target) && instructions.TryGetValue(target, out var instruction) && instruction.OperandValue is { } nextTarget && (instruction.Op == Op.SetIndex || sourceOp == Op.Or && instruction.Op == Op.Or))
+			while ((uint)target < (uint)instructions.Length)
 			{
-				target = nextTarget;
+				ref var instruction = ref instructions[target];
+				if (instruction.VisitedBy == visitId || instruction.OperandValue is not { } nextTarget) break;
+				if (instruction.Op != Op.SetIndex && !(sourceOp == Op.Or && instruction.Op == Op.Or)) break;
+
+				// Each source has a distinct nonzero ID, so cycles need no per-jump collection.
+				instruction.VisitedBy = visitId;
+				target                = nextTarget;
 			}
 
 			return target;
 		}
 
-		private List<Instruction> ReadInstructions()
+		private Span<Instruction> ReadInstructions(Span<Instruction> arena)
 		{
-			List<Instruction> instructions = [];
-			var               offset       = 0;
-			var               opIndex      = 0;
+			var offset = 0;
+			var count  = 0;
 			while (offset < _code.Count)
 			{
-				var  instructionOffset = offset;
-				var  op                = (Op)_code[offset++];
-				int? operandOffset     = null;
-				int? operandValue      = null;
-				if (HasDynamicOperand(op) && offset < _code.Count)
-				{
-					operandOffset       = offset;
-					var (value, length) = ReadDynamicOperand(offset);
-					if (length > 0)
-					{
-						operandValue =  value;
-						offset       += length;
-					}
-				}
-
-				instructions.Add(new(opIndex++, instructionOffset, op, operandOffset, operandValue));
+				var op            = (Op)_code[offset++];
+				var operandOffset = offset;
+				var (value, length) = HasDynamicOperand(op) && offset < _code.Count ? ReadDynamicOperand(offset) : (null, 0);
+				offset         += length;
+				arena[count++] =  new(op, operandOffset, value);
 			}
 
-			return instructions;
+			return arena[..count];
 		}
 
 		private (int? Value, int Length) ReadDynamicOperand(int offset) =>
@@ -3748,7 +3753,10 @@ internal static class GS2Compiler
 		}
 	}
 
-	private sealed record Instruction(int OpIndex, int Offset, Op Op, int? OperandOffset, int? OperandValue);
+	private record struct Instruction(Op Op, int OperandOffset, int? OperandValue)
+	{
+		public int VisitedBy;
+	}
 
 	private sealed record FunctionEntry(string Name, string HashName, bool Qualified, int OpIndex, int JmpLoc);
 

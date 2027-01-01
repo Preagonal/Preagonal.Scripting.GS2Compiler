@@ -110,6 +110,27 @@ public class GotoTests : TestBase
 		}
 	}
 
+	[Fact]
+	public void Given_cyclic_and_chained_jumps_When_compiling_repeatedly_Then_each_jump_resolves_independently()
+	{
+		const string cycle = "function test() { goto first; first: goto second; second: goto first; }";
+		const string chain = "function test() { goto first; first: goto second; second: temp.x = 5; }";
+
+		for (var i = 0; i < 3; i++)
+		{
+			Assert.Equal(new int?[] { 5, 6, 5 }, JumpTargets(cycle));
+			Assert.Equal(new int?[] { 6, 6 }, JumpTargets(chain));
+		}
+
+		static int?[] JumpTargets(string source)
+		{
+			var result = Interface.CompileCode(source, withHeader: false);
+			Assert.True(result.Success, result.ErrMsg);
+			var code = ReadInstructions(Gs2FeatureParityTests.ReadSegments(result.ByteCode)[4]);
+			return [.. code.Skip(1).Where(instruction => instruction.Opcode == 1).Select(instruction => instruction.Operand)];
+		}
+	}
+
 	private static List<(byte Opcode, int? Operand)> ReadInstructions(byte[] bytes)
 	{
 		List<(byte Opcode, int? Operand)> instructions = [];
