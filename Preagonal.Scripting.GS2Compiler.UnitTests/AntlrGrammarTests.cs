@@ -24,6 +24,62 @@ public class AntlrGrammarTests : TestBase
 		Assert.Equal("malformed input at line 2:   temp.message = \"unclosed;\n", result.ErrMsg);
 	}
 
+	[Fact]
+	public void Given_only_hidden_tokens_When_streaming_Then_bytecode_matches_an_empty_script()
+	{
+		var empty    = Interface.CompileCode("", withHeader: false);
+		var comments = Interface.CompileCode("  /* no declarations */\r\n// end of file", withHeader: false);
+		Assert.True(empty.Success, empty.ErrMsg);
+		Assert.True(comments.Success, comments.ErrMsg);
+		Assert.Equal(empty.ByteCode, comments.ByteCode);
+	}
+
+	[Theory]
+	[InlineData("}")]
+	[InlineData("else x = 1;")]
+	[InlineData("function unfinished(")]
+	public void Given_invalid_trailing_declaration_When_streaming_Then_failure_discards_earlier_results(string invalid)
+	{
+		var result = Interface.CompileCode("join(\"shared\");\n// next declaration\n" + invalid, withHeader: false);
+
+		Assert.False(result.Success);
+		Assert.Equal($"malformed input at line 3: {invalid}\n", result.ErrMsg);
+		Assert.Empty(result.ByteCode);
+		Assert.Empty(result.JoinedClasses);
+	}
+
+	[Theory]
+	[InlineData("0.25")]
+	[InlineData("2147483648")]
+	public void Given_invalid_enum_value_When_later_declaration_is_malformed_Then_syntax_error_takes_precedence(string value)
+	{
+		var result = Interface.CompileCode($"enum E {{ A = {value} }}\n// Next declaration\nx = ;", withHeader: false);
+		Assert.False(result.Success);
+		Assert.Equal("malformed input at line 3: x = ;\n", result.ErrMsg);
+	}
+
+	[Fact]
+	public void Given_comments_between_declarations_When_compiling_Then_earlier_enum_members_remain_visible()
+	{
+		var expected = Interface.CompileCode("function first() { return 7; } function second() { return 8; }", withHeader: false);
+		var result   = Interface.CompileCode("enum E { A = 7, B } /* values */ function first() { return E.A; } // next\nfunction second() { return E.B; }", withHeader: false);
+		Assert.True(expected.Success, expected.ErrMsg);
+		Assert.True(result.Success, result.ErrMsg);
+		Assert.Equal(expected.ByteCode, result.ByteCode);
+	}
+
+	[Fact]
+	public void Given_earlier_declarations_When_full_context_is_required_Then_retry_builds_each_declaration_once()
+	{
+		const string prefix = "join(\"shared\"); function first() { return 7; } ";
+		var expected = Interface.CompileCode(prefix + "(new Foo()).x();", withHeader: false);
+		var result   = Interface.CompileCode(prefix + "new Foo() .x();", withHeader: false);
+		Assert.True(expected.Success, expected.ErrMsg);
+		Assert.True(result.Success, result.ErrMsg);
+		Assert.Equal(expected.ByteCode, result.ByteCode);
+		Assert.Equal(new[] { "shared" }, result.JoinedClasses);
+	}
+
 	public static IEnumerable<object[]> ParserFixtures()
 	{
 		var root = FindRepoRoot();
