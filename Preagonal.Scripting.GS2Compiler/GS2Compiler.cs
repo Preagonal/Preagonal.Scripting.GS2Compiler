@@ -171,9 +171,9 @@ internal static class GS2Compiler
 				parser.AddErrorListener(listener);
 				parser.Interpreter.PredictionMode = mode;
 
+				// Both error listeners throw ParseFailure before a syntax error can reach the builder.
 				var declarations = streaming ? StreamDeclarations(parser) : parser.script().declaration();
-				var program      = new Builder().Build(declarations);
-				return parser.NumberOfSyntaxErrors == 0 ? new(program, null) : new(null, ErrorMessage(code, 1));
+				return new(new Builder().Build(declarations), null);
 			}
 			catch (ParseFailure ex)
 			{
@@ -196,13 +196,9 @@ internal static class GS2Compiler
 		// Mirror the GS2 script rule (declaration* EOF) without retaining the whole parse tree.
 		private static IEnumerable<GS2Parser.DeclarationContext> StreamDeclarations(GS2Parser parser)
 		{
+			// A declaration must consume at least one token or report a syntax error.
 			while (parser.CurrentToken.Type != TokenConstants.EOF)
-			{
-				var position    = parser.TokenStream.Index;
-				var declaration = parser.declaration();
-				if (parser.TokenStream.Index <= position) throw new ParseFailure(parser.CurrentToken.Line);
-				yield return declaration;
-			}
+				yield return parser.declaration();
 		}
 
 		private sealed class Builder

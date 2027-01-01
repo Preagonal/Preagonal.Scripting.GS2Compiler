@@ -24,6 +24,30 @@ public class AntlrGrammarTests : TestBase
 		Assert.Equal("malformed input at line 2:   temp.message = \"unclosed;\n", result.ErrMsg);
 	}
 
+	[Fact]
+	public void Given_only_hidden_tokens_When_streaming_Then_bytecode_matches_an_empty_script()
+	{
+		var empty    = Interface.CompileCode("", withHeader: false);
+		var comments = Interface.CompileCode("  /* no declarations */\r\n// end of file", withHeader: false);
+		Assert.True(empty.Success, empty.ErrMsg);
+		Assert.True(comments.Success, comments.ErrMsg);
+		Assert.Equal(empty.ByteCode, comments.ByteCode);
+	}
+
+	[Theory]
+	[InlineData("}")]
+	[InlineData("else x = 1;")]
+	[InlineData("function unfinished(")]
+	public void Given_invalid_trailing_declaration_When_streaming_Then_failure_discards_earlier_results(string invalid)
+	{
+		var result = Interface.CompileCode("join(\"shared\");\n// next declaration\n" + invalid, withHeader: false);
+
+		Assert.False(result.Success);
+		Assert.Equal($"malformed input at line 3: {invalid}\n", result.ErrMsg);
+		Assert.Empty(result.ByteCode);
+		Assert.Empty(result.JoinedClasses);
+	}
+
 	[Theory]
 	[InlineData("0.25")]
 	[InlineData("2147483648")]
