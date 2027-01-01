@@ -6,6 +6,7 @@
     </Configurations>
     <Folder Name="/Solution Items/">
         <File Path=".editorconfig"/>
+        <File Path="Directory.Build.props"/>
         <File Path="codecov.yml"/>
         <File Path="Jenkinsfile"/>
         <File Path="NuGet.Config"/>

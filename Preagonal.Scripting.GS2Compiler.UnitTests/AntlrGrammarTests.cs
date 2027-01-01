@@ -71,9 +71,9 @@ public class AntlrGrammarTests : TestBase
 	[Fact]
 	public void Given_earlier_declarations_When_full_context_is_required_Then_retry_builds_each_declaration_once()
 	{
-		const string prefix = "join(\"shared\"); function first() { return 7; } ";
-		var expected = Interface.CompileCode(prefix + "(new Foo()).x();", withHeader: false);
-		var result   = Interface.CompileCode(prefix + "new Foo() .x();", withHeader: false);
+		const string prefix   = "join(\"shared\"); function first() { return 7; } ";
+		var          expected = Interface.CompileCode(prefix + "(new Foo()).x();", withHeader: false);
+		var          result   = Interface.CompileCode(prefix + "new Foo() .x();", withHeader: false);
 		Assert.True(expected.Success, expected.ErrMsg);
 		Assert.True(result.Success, result.ErrMsg);
 		Assert.Equal(expected.ByteCode, result.ByteCode);
@@ -111,7 +111,8 @@ public class AntlrGrammarTests : TestBase
 		var tokens        = visibleTokens.Select(token => token.Type).ToArray();
 		Assert.Equal(
 			[
-				GS2Lexer.WALRUS, GS2Lexer.LTE_ALT, GS2Lexer.GTE_ALT, GS2Lexer.NEQ_ALT, GS2Lexer.BXOR, GS2Lexer.CONCAT, GS2Lexer.CONCAT, GS2Lexer.CONCAT, GS2Lexer.SHL_ASSIGN, GS2Lexer.SHR_ASSIGN, GS2Lexer.SHL, GS2Lexer.SHR, GS2Lexer.CONCAT_ASSIGN,
+				GS2Lexer.WALRUS, GS2Lexer.LTE_ALT, GS2Lexer.GTE_ALT, GS2Lexer.NEQ_ALT, GS2Lexer.BXOR, GS2Lexer.CONCAT, GS2Lexer.CONCAT, GS2Lexer.CONCAT, GS2Lexer.SHL_ASSIGN, GS2Lexer.SHR_ASSIGN, GS2Lexer.SHL, GS2Lexer.SHR,
+				GS2Lexer.CONCAT_ASSIGN,
 				GS2Lexer.BWOR_ASSIGN, GS2Lexer.BWAND_ASSIGN, GS2Lexer.IDENTIFIER,
 			],
 			tokens

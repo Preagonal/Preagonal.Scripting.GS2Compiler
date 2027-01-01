@@ -1116,22 +1116,4 @@ public class InterfaceTests : TestBase
 
 		return false;
 	}
-
-	private static bool ContainsPattern(int[] expected, byte[] actual)
-	{
-		for (var i = 0; i <= actual.Length - expected.Length; i++)
-		{
-			var matched = true;
-			for (var j = 0; j < expected.Length; j++)
-			{
-				if (expected[j] < 0 || actual[i + j] == expected[j]) continue;
-				matched = false;
-				break;
-			}
-
-			if (matched) return true;
-		}
-
-		return false;
-	}
 }

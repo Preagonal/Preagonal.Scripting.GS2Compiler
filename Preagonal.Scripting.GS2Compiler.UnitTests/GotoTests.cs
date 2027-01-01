@@ -1,3 +1,4 @@
+using Preagonal.Scripting.GS2Compiler.ByteCode;
 using System.Buffers.Binary;
 using System.Text;
 
@@ -113,10 +114,10 @@ public class GotoTests : TestBase
 	[Fact]
 	public void Given_jump_without_operand_When_resolving_targets_Then_the_incomplete_jump_is_left_unchanged()
 	{
-		var writer = new GS2Compiler.BytecodeWriter(0, ScriptGrammar.GS2);
-		writer.Emit(GS2Compiler.Op.SetIndex);
+		var writer = new BytecodeWriter(0, ScriptGrammar.GS2);
+		writer.Emit(Opcode.SetIndex);
 		writer.EmitNumberOperand(1);
-		writer.Emit(GS2Compiler.Op.SetIndex);
+		writer.Emit(Opcode.SetIndex);
 
 		var code = Gs2FeatureParityTests.ReadSegments(writer.ToArray())[4];
 		Assert.Equal(new byte[] { 1, 0xF3, 1, 1 }, code);
@@ -130,8 +131,8 @@ public class GotoTests : TestBase
 
 		for (var i = 0; i < 3; i++)
 		{
-			Assert.Equal(new int?[] { 5, 6, 5 }, JumpTargets(cycle));
-			Assert.Equal(new int?[] { 6, 6 }, JumpTargets(chain));
+			Assert.Equal([5, 6, 5], JumpTargets(cycle));
+			Assert.Equal([6, 6], JumpTargets(chain));
 		}
 
 		static int?[] JumpTargets(string source)

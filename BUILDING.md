@@ -6,6 +6,15 @@
 dotnet test '.\Preagonal.Scripting.GS2Compiler.UnitTests\Preagonal.Scripting.GS2Compiler.UnitTests.csproj'
 ```
 
+`OutputSnapshotTests` compares the output for every script under `tests` and every line of
+`tests/snapshots/*-snippets.txt` with `tests/snapshots/output.tsv`. The snapshot records what
+this compiler emitted, so it detects unintended changes but does not prove official parity.
+After an intended change, record the new output and review the difference before committing it:
+
+```sh
+UPDATE_OUTPUT_SNAPSHOT=1 dotnet test Preagonal.Scripting.GS2Compiler.UnitTests/Preagonal.Scripting.GS2Compiler.UnitTests.csproj --filter FullyQualifiedName~OutputSnapshotTests
+```
+
 ## CI Coverage
 
 Jenkins runs the public unit tests once using NuGet GSAst dependencies and the

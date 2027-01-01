@@ -6,6 +6,8 @@ namespace Preagonal.Scripting.GS2Compiler.UnitTests;
 
 public class BaselineTests : TestBase
 {
+	private static readonly JsonSerializerOptions SerializerOptions = new() { PropertyNameCaseInsensitive = true };
+
 	public static IEnumerable<object[]> BasicScripts()
 	{
 		var root = FindRepoRoot();
@@ -1233,7 +1235,7 @@ public class BaselineTests : TestBase
 		var root         = FindRepoRoot();
 		var relative     = Path.GetRelativePath(Path.Combine(root, "tests", "scripts"), scriptPath);
 		var baselinePath = Path.ChangeExtension(Path.Combine(root, "tests", "baselines", relative), ".json");
-		var baseline     = JsonSerializer.Deserialize<BaselineData>(File.ReadAllText(baselinePath), new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+		var baseline     = JsonSerializer.Deserialize<BaselineData>(File.ReadAllText(baselinePath), SerializerOptions)!;
 
 		var result = Interface.CompileCode(File.ReadAllText(scriptPath), withHeader: false);
 		if (AssertCurrentOfficial(root, relative, result)) return;
@@ -1261,7 +1263,7 @@ public class BaselineTests : TestBase
 		var root         = FindRepoRoot();
 		var relative     = Path.GetRelativePath(Path.Combine(root, "tests", "scripts"), scriptPath);
 		var baselinePath = Path.ChangeExtension(Path.Combine(root, "tests", "baselines", relative), ".json");
-		var baseline     = JsonSerializer.Deserialize<BaselineData>(File.ReadAllText(baselinePath), new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+		var baseline     = JsonSerializer.Deserialize<BaselineData>(File.ReadAllText(baselinePath), SerializerOptions)!;
 
 		var result = Interface.CompileCode(File.ReadAllText(scriptPath), withHeader: false);
 		if (AssertCurrentOfficial(root, relative, result)) return;
@@ -1323,10 +1325,10 @@ public class BaselineTests : TestBase
 
 	private sealed class BaselineData
 	{
-		[JsonPropertyName("bytecode_hash")] public string BytecodeHash { get; set; } = "";
-		[JsonPropertyName("bytecode_size")] public int    BytecodeSize { get; set; }
+		[JsonPropertyName("bytecode_hash")] public string BytecodeHash { get; init; } = "";
+		[JsonPropertyName("bytecode_size")] public int    BytecodeSize { get; init; }
 
 		[JsonPropertyName("compilation_success")]
-		public bool CompilationSuccess { get; set; }
+		public bool CompilationSuccess { get; init; }
 	}
 }

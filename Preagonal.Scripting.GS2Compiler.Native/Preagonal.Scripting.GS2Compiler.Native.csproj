@@ -19,10 +19,7 @@
 
     <PropertyGroup>
         <AssemblyName>gs2compiler</AssemblyName>
-        <TargetFramework>net11.0</TargetFramework>
         <ImplicitUsings>false</ImplicitUsings>
-        <Nullable>enable</Nullable>
-        <LangVersion>latest</LangVersion>
         <PublishAot>true</PublishAot>
         <NativeLib>Shared</NativeLib>
         <SelfContained>true</SelfContained>
