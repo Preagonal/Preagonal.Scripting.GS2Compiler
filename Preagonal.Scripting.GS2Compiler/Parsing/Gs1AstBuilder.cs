@@ -9,22 +9,15 @@ using static Preagonal.Scripting.GS2Compiler.Parsing.ParserHelpers;
 
 namespace Preagonal.Scripting.GS2Compiler.Parsing;
 
-internal sealed class Gs1AstBuilder
+internal sealed partial class Gs1AstBuilder(bool foldConditions = true)
 {
-	private readonly bool _foldConditions;
-	private          bool _comparisonContext;
-
-	public Gs1AstBuilder(string code, bool foldConditions = true)
-	{
-		_               = code;
-		_foldConditions = foldConditions;
-	}
+	private bool _comparisonContext;
 
 	public ProgramNode Build(GS1Parser.ProgramContext context)
 	{
 		List<ProgramItem> items         = [];
 		var               gs1EventFlags = 0;
-		var               eventBuilder  = new Gs1AstBuilder("", false);
+		var               eventBuilder  = new Gs1AstBuilder(false);
 		foreach (var block in context.block())
 		{
 			if (SingleStatement(block)?.functionDefinition() is { } functionDefinition) items.Add(new FunctionItem(BuildFunction(functionDefinition)));
@@ -86,7 +79,7 @@ internal sealed class Gs1AstBuilder
 		var blocks    = ifStatement.block();
 		var hasElse   = blocks.Length > 1;
 		var condition = BuildCondition(ifStatement.expression());
-		if (_foldConditions && ConstantTruth(condition) is { } truth) return new BlockStmt(truth ? BuildBlock(blocks[0]) : hasElse ? BuildBlock(blocks[1]) : []);
+		if (foldConditions && ConstantTruth(condition) is { } truth) return new BlockStmt(truth ? BuildBlock(blocks[0]) : hasElse ? BuildBlock(blocks[1]) : []);
 		return new IfStmt(condition, BuildBlock(blocks[0]), hasElse ? BuildBlock(blocks[1]) : [], hasElse);
 	}
 
@@ -112,7 +105,7 @@ internal sealed class Gs1AstBuilder
 		return new(BuildCondition(whileStatement.expression()), BuildBlock(whileStatement.block()));
 	}
 
-	private Stmt BuildWith(GS1Parser.WithStatementContext context)
+	private WithStmt BuildWith(GS1Parser.WithStatementContext context)
 	{
 		if (context is not GS1Parser.StatementWithContext withStatement) throw Failure(context);
 		return new WithStmt(BuildExpression(withStatement.expression()), BuildBlock(withStatement.block()));
@@ -133,79 +126,6 @@ internal sealed class Gs1AstBuilder
 		return new(BuildIdentifierAccess(assignment.identifier_access()), NormalizeOperator(assignment.assignment_operator().GetText()), BuildExpression(assignment.expression()));
 	}
 
-	private ExprStmt BuildCommand(GS1Parser.BuiltinCommandStatementContext context)
-	{
-		if (context is not GS1Parser.StatementBuiltInCommandContext command) throw Failure(context);
-		var name                                                            = command.COMMAND().GetText().Trim();
-		var args                                                            = command.builtInCommandExpression().Select(BuildBuiltInCommandExpression).ToList();
-		var parameterStart                                                  = name switch { "triggeraction" => 3, "setshootparams" => 0, _ => args.Count };
-		for (var i = 0; i < args.Count && i <= parameterStart; ++i) args[i] = TrimArgument(args[i]);
-		if (name is "set" or "unset" && args.Count == 1)
-		{
-			var target = new DynamicVarExpr(new StringExpr(command.builtInCommandExpression(0).GetText().Trim()));
-			return new(new BinaryExpr(target, "=", name == "set" ? new NumberExpr("1") : new StringExpr("")));
-		}
-
-		if (name == "setstring" && args.Count == 2)
-		{
-			var target = new DynamicVarExpr(BuildText(command.builtInCommandExpression(0)));
-			return new(new BinaryExpr(target, "=", AsString(args[1]) with { IsGs1Embedded = true }));
-		}
-
-		if (name == "setplayerprop" && args.Count == 2)
-		{
-			var target = BuildText(command.builtInCommandExpression(0));
-			if (target is MemberExpr or ArrayIndexExpr) return new(new BinaryExpr(target, "=", AsString(args[1])) { IsGs1Embedded = true });
-		}
-
-		if (name == "tokenize" && args.Count == 1)
-			return new(new BinaryExpr(new IdentifierExpr("tokens"), "=", new MethodCallExpr(args[0], "tokenize", []) { IsGs1Embedded = true }));
-		if (name == "setcharprop" && args.Count == 2 && BuildText(command.builtInCommandExpression(0)) is MemberExpr { Object: IdentifierExpr { Name: "player" } } characterProperty)
-			return new(new BinaryExpr(new IdentifierExpr(characterProperty.Name), "=", AsString(args[1])) { IsGs1Embedded = true });
-		if (name is "addstring" or "deletestring" && args.Count == 2)
-			return new(new MethodCallExpr(new DynamicVarExpr(BuildText(command.builtInCommandExpression(0))), name == "addstring" ? "add" : "delete", [name == "addstring" ? AsString(args[1]) : new CastExpr("float", args[1])]));
-		if (name == "replacestring" && args.Count == 3)
-			return new(new MethodCallExpr(new DynamicVarExpr(BuildText(command.builtInCommandExpression(0))), "replace", [new CastExpr("float", args[1]), AsString(args[2])]) { IsGs1Embedded = true });
-		if (name == "removestring" && args.Count == 2)
-			return new(new MethodCallExpr(new DynamicVarExpr(BuildText(command.builtInCommandExpression(0))), "remove", [AsString(args[1])]) { IsGs1Embedded = true });
-		if (args.Count > parameterStart + 1)
-		{
-			var parameters                                                     = args[parameterStart];
-			foreach (var argument in args.Skip(parameterStart + 1)) parameters = AppendParameterText(AppendText(parameters, new StringExpr(",")), argument);
-			args = [.. args.Take(parameterStart), parameters];
-		}
-
-		return new(new CallExpr(name, args));
-	}
-
-	private static Expr AsString(Expr expression) => expression is StringExpr or StringCastExpr or BinaryExpr { Op: "@" } ? expression : new StringCastExpr(expression);
-
-	// The grammar splits comma-separated parameters, but GS1 passes one interpolated string.
-	[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-	private static Expr AppendParameterText(Expr left, Expr right) => right is BinaryExpr { Op: "@" } text ? AppendParameterText(AppendParameterText(left, text.Left), text.Right) : AppendText(left, right);
-
-	private static Expr TrimArgument(Expr expression) =>
-		expression switch
-		{
-			StringExpr str                                           => new StringExpr(str.Value.TrimStart(' ', '\t')),
-			BinaryExpr { Op: "@", Left: var left, Right: var right } => TrimArgument(left) is StringExpr { Value.Length: 0 } ? right : new BinaryExpr(TrimArgument(left), "@", right),
-			_                                                        => expression,
-		};
-
-	private Expr BuildBuiltInCommandExpression(GS1Parser.BuiltInCommandExpressionContext context)
-	{
-		if (context.special_literal() is { } specialLiteral) return BuildSpecialLiteral(specialLiteral);
-		if (context.expression() is { } expression) return BuildExpression(expression);
-		throw Failure(context);
-	}
-
-	private ExprStmt BuildUserFunctionCall(GS1Parser.UserFunctionStatementContext context)
-	{
-		if (context is not GS1Parser.StatementUserFunctionCallContext call) throw Failure(context);
-		return new(new CallExpr(call.compound_identifier().GetText(), []));
-	}
-
-	[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 	private Expr BuildCondition(GS1Parser.ExpressionContext context)
 	{
 		var comparisonContext = _comparisonContext;
@@ -220,7 +140,6 @@ internal sealed class Gs1AstBuilder
 		}
 	}
 
-	[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 	private static Expr AsBooleanOperand(Expr expression) => expression is IdentifierExpr { Name: "timeout" } ? new IdentifierExpr("istimeout") : expression;
 
 	private Expr BuildExpression(GS1Parser.ExpressionContext context)
@@ -374,77 +293,6 @@ internal sealed class Gs1AstBuilder
 		throw Failure(context);
 	}
 
-	private Expr BuildBuiltInFunction(GS1Parser.Builtin_functionContext context)
-	{
-		if (context is not GS1Parser.BuiltInFunctionCallContext call) throw Failure(context);
-		var args = call.expression().Select(BuildExpression).Select(TrimArgument).ToList();
-		if (call.FUNCTION().GetText() == "playersays")
-		{
-			for (var i = 0; i < args.Count; ++i)
-			{
-				var text = call.expression(i).GetText().Trim();
-				if (text.StartsWith('"'))
-				{
-					var lexer                                                                                    = new GS2Lexer(CharStreams.fromString(text));
-					var literal                                                                                  = lexer.NextToken();
-					if (literal.Type == GS2Lexer.STRING && lexer.NextToken().Type == TokenConstants.EOF) args[i] = new StringExpr(literal.Text);
-					continue;
-				}
-
-				try
-				{
-					// Parentheses select expression lexing even for names shared with commands.
-					var lexer    = new GS1Lexer(CharStreams.fromString("(" + text + ")"));
-					var tokens   = new CommonTokenStream(lexer);
-					var parser   = new GS1Parser(tokens);
-					var listener = new ThrowingErrorListener();
-					lexer.RemoveErrorListeners();
-					parser.RemoveErrorListeners();
-					lexer.AddErrorListener(listener);
-					parser.AddErrorListener(listener);
-					var expression = parser.expression();
-					if (tokens.LA(1) != TokenConstants.EOF) continue;
-					var terminals = tokens.GetTokens().Where(token => token.Channel == TokenConstants.DefaultChannel).ToArray();
-					// Do not merge free-text words into a compound identifier.
-					if (terminals.Zip(terminals.Skip(1)).Any(pair => pair.First.Type == GS1Lexer.IDENTIFIER && pair.Second.Type == GS1Lexer.IDENTIFIER)) continue;
-					args[i] = BuildExpression(expression);
-				}
-				catch (ParseFailure)
-				{
-					// Unquoted phrases remain a supported local extension.
-				}
-			}
-		}
-
-		if (call.FUNCTION().GetText() == "strequals" && args.Count == 2)
-		{
-			return new BinaryExpr(args[0], "==", args[1]);
-		}
-
-		if (call.FUNCTION().GetText() == "hasweapon") return new BinaryExpr(new CallExpr("findweapon", args), "!=", new NullExpr());
-		if (call.FUNCTION().GetText() == "strlen" && args.Count == 1) return new MethodCallExpr(args[0], "length", []) { IsGs1Embedded                      = true };
-		if (call.FUNCTION().GetText() == "startswith" && args.Count == 2) return new MethodCallExpr(args[1], "starts", [AsString(args[0])]) { IsGs1Embedded = true };
-		if (call.FUNCTION().GetText() == "strcontains" && args.Count == 2) return new CallExpr("contains", args);
-		if (call.FUNCTION().GetText() == "indexof" && args.Count == 2) return new MethodCallExpr(args[1], "pos", [args[0]]) { IsGs1Embedded = true };
-		if (call.FUNCTION().GetText() == "lindexof" && args.Count == 2) return new MethodCallExpr(new DynamicVarExpr(BuildText(call.expression(1))), "index", [args[0]]);
-		if (call.FUNCTION().GetText() == "sarraylen" && args.Count == 1) return new CallExpr("arraylen", [new DynamicVarExpr(BuildText(call.expression(0)))]);
-		var name = NormalizeBuiltInFunctionName(call.FUNCTION().GetText());
-		return new CallExpr(name, args);
-	}
-
-	private static string NormalizeBuiltInFunctionName(string name) =>
-		name switch
-		{
-			"hasweapon" => "findweapon",
-			"onmapx"    => "getmapx",
-			"onmapy"    => "getmapy",
-			"imgwidth"  => "getimgwidth",
-			"imgheight" => "getimgheight",
-			"ascii"     => "getascii",
-			"keycode"   => "getkeycode",
-			_           => name,
-		};
-
 	private Expr BuildIdentifierAccess(GS1Parser.Identifier_accessContext context)
 	{
 		if (context is not GS1Parser.IdentifierAccessContext access) throw Failure(context);
@@ -552,110 +400,6 @@ internal sealed class Gs1AstBuilder
 			_                                 => new StringExpr(context.GetText()),
 		};
 
-	private Expr BuildCompoundString(GS1Parser.Compound_stringContext context) => BuildText(context);
-
-	private Expr BuildText(IParseTree context)
-	{
-		if (context is GS1Parser.MessageCodeContext message) return BuildMessageCode(message);
-		if (context is ITerminalNode token) return new StringExpr(token.GetText().Replace("\r", "").Replace("\n", ""));
-		Expr result = new StringExpr("");
-		for (var i = 0; i < context.ChildCount; i++)
-		{
-			var next = BuildText(context.GetChild(i));
-			if (context.GetChild(i) is GS1Parser.MessageCodeContext && next is StringExpr literal && literal.Value.StartsWith('#'))
-			{
-				// Literal message codes keep the native hash/text boundary after interpolation.
-				result = AppendText(result, new StringExpr("#"));
-				var tail = literal.Value[1..];
-				if (i + 1 < context.ChildCount && context.GetChild(i + 1) is ITerminalNode { Symbol.Type: GS1Parser.STRING } following)
-				{
-					tail += following.GetText().Replace("\r", "").Replace("\n", "");
-					++i;
-				}
-
-				next = new StringExpr(tail);
-			}
-
-			if (result is not StringExpr && next is StringExpr text)
-			{
-				// Native interpolation retains each literal brace as a separate operand.
-				var start = 0;
-				for (var position = 0; position < text.Value.Length; ++position)
-				{
-					if (text.Value[position] is not ('{' or '}')) continue;
-					result = AppendText(result, new StringExpr(text.Value[start..position]));
-					result = AppendText(result, new StringExpr(text.Value[position].ToString()));
-					start  = position + 1;
-				}
-
-				next = new StringExpr(text.Value[start..]);
-			}
-
-			result = AppendText(result, next);
-		}
-
-		return result;
-	}
-
-	[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-	private static Expr AppendText(Expr left, Expr right) =>
-		(left, right) switch
-		{
-			(_, StringExpr { Value.Length: 0 }) => left,
-			(StringExpr { Value.Length: 0 }, _) => right,
-			(StringExpr a, StringExpr b)        => new StringExpr(a.Value + b.Value),
-			_                                   => new BinaryExpr(left, "@", right),
-		};
-
-	private Expr BuildMessageCode(GS1Parser.MessageCodeContext context)
-	{
-		var  code      = context.MESSAGECODE().GetText();
-		var  arguments = context.expression();
-		Expr player    = arguments.Length == 1 ? new ArrayIndexExpr(new IdentifierExpr("players"), BuildExpression(arguments[0])) : new IdentifierExpr("player");
-		var member = code switch
-		{
-			"#a" => "account",
-			"#n" => "nick",
-			"#c" => "chat",
-			"#g" => "guild",
-			"#m" => "ani",
-			"#1" => "swordimg",
-			"#2" => "shieldimg",
-			"#3" => "headimg",
-			"#5" => "horseimg",
-			"#6" => "carrynpc",
-			"#8" => "bodyimg",
-			_    => null,
-		};
-		if (member != null) return new MemberExpr(player, member);
-		if (code == "#f") return new IdentifierExpr("image") { IsGs1Embedded = true };
-		if (code == "#D" && arguments.Length == 0) return new IdentifierExpr("downloadfile");
-		if (code == "#N" && arguments.Length == 0) return new IdentifierExpr("name");
-		if (code == "#N" && arguments.Length == 1) return new MemberExpr(new ArrayIndexExpr(new IdentifierExpr("npcs"), BuildExpression(arguments[0])), "name");
-		if (code == "#F" && arguments.Length == 0) return new MemberExpr(new IdentifierExpr("level"), "name");
-		if (code == "#L") return new MemberExpr(new MemberExpr(player, "level"), "name");
-		if (code is "#w" or "#W")
-		{
-			Expr weapon = arguments.Length == 1 ? new ArrayIndexExpr(new MemberExpr(new IdentifierExpr("player"), "weapons"), BuildExpression(arguments[0])) : new MemberExpr(new IdentifierExpr("player"), "weapon");
-			return new MemberExpr(weapon, code == "#W" ? "image" : "name");
-		}
-
-		if (code == "#s" && arguments.Length == 1) return new DynamicVarExpr(BuildText(arguments[0]));
-		if (code == "#v" && arguments.Length == 1) return new CastExpr("float", BuildExpression(arguments[0]));
-		if (code == "#p" && arguments.Length == 1) return new ArrayIndexExpr(new IdentifierExpr("params"), BuildExpression(arguments[0]));
-		if (code == "#t" && arguments.Length == 1) return new ArrayIndexExpr(new IdentifierExpr("tokens"), BuildExpression(arguments[0]));
-		if (code == "#I" && arguments.Length == 2) return new ArrayIndexExpr(new DynamicVarExpr(BuildText(arguments[0])), BuildExpression(arguments[1]));
-		if (code == "#e" && arguments.Length == 3) return new MethodCallExpr(BuildExpression(arguments[2]), "substring", [BuildExpression(arguments[0]), BuildExpression(arguments[1])]) { IsGs1Embedded = true };
-		if (code == "#T" && arguments.Length == 1) return new MethodCallExpr(TrimArgument(BuildExpression(arguments[0])), "trim", []) { IsGs1Embedded                                                    = true };
-		if (code.StartsWith("#P", StringComparison.Ordinal) || code.StartsWith("#C", StringComparison.Ordinal))
-		{
-			var index = int.TryParse(code.AsSpan(2), out var value) ? new NumberExpr(value.ToString(CultureInfo.InvariantCulture)) : arguments.Length == 1 ? BuildExpression(arguments[0]) : null;
-			if (index != null) return new ArrayIndexExpr(new MemberExpr(code.Length > 2 ? player : new IdentifierExpr("player"), code[1] == 'P' ? "attr" : "colors"), index);
-		}
-
-		return new StringExpr(context.GetText());
-	}
-
 	private static Expr BuildLiteral(string text) =>
 		text switch
 		{
@@ -714,7 +458,6 @@ internal sealed class Gs1AstBuilder
 		return expression ?? throw Failure(context);
 	}
 
-	[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 	private static bool? ConstantTruth(Expr expression) =>
 		expression switch
 		{
@@ -723,7 +466,6 @@ internal sealed class Gs1AstBuilder
 			_                                                                                                                    => null,
 		};
 
-	[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 	private Expr BuildNumericBinary(Expr left, string op, Expr right)
 	{
 		if (op is "||" or "&&")
@@ -732,7 +474,7 @@ internal sealed class Gs1AstBuilder
 			right = AsBooleanOperand(right);
 		}
 
-		if (_foldConditions && op is "||" or "&&")
+		if (foldConditions && op is "||" or "&&")
 		{
 			var truth = ConstantTruth(left);
 			if (truth == true && op == "||" || truth == false && op == "&&") return new BoolExpr(truth.Value);

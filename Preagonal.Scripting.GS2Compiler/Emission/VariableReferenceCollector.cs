@@ -34,7 +34,13 @@ internal sealed class VariableReferenceCollector(ScriptGrammar grammar)
 		if (node is ForStmt { Init: { } init })
 			foreach (var reference in Collect(init, true))
 				yield return reference;
-		IEnumerable<AstNode> children = node switch
+		foreach (var child in Children(node))
+		foreach (var reference in Collect(child, inLoop || node is ForStmt or WhileStmt or ForEachStmt))
+			yield return reference;
+	}
+
+	private static IEnumerable<AstNode> Children(AstNode node) =>
+		node switch
 		{
 			ExprStmt statement          => [statement.Expression],
 			ReturnStmt statement        => [statement.Expression],
@@ -63,8 +69,4 @@ internal sealed class VariableReferenceCollector(ScriptGrammar grammar)
 			DynamicMethodCallExpr value => [value.Object, .. value.Args],
 			_                           => [],
 		};
-		foreach (var child in children)
-		foreach (var reference in Collect(child, inLoop || node is ForStmt or WhileStmt or ForEachStmt))
-			yield return reference;
-	}
 }

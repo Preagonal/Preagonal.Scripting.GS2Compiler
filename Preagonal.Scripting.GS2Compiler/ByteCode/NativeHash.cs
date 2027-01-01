@@ -7,7 +7,6 @@ namespace Preagonal.Scripting.GS2Compiler.ByteCode;
 
 internal static class NativeHash
 {
-	[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 	public static T[] Order<T>(IEnumerable<T> values, Func<T, string> name)
 	{
 		// Native THashList starts at 32 buckets, grows eightfold, and prepends collisions.
@@ -30,7 +29,6 @@ internal static class NativeHash
 		return [.. buckets.SelectMany(bucket => bucket)];
 	}
 
-	[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 	private static uint GraalNameHash(string name)
 	{
 		var hash = 0x1505u;

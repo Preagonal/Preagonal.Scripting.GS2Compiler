@@ -194,7 +194,6 @@ internal sealed class Gs2AstBuilder
 
 	private Expr BuildExpression(GS2Parser.ExpressionContext context) => BuildAssignment(context.assignmentExpression());
 
-	[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 	private Expr BuildCondition(GS2Parser.ExpressionContext context)
 	{
 		var comparisonContext = _comparisonContext;
@@ -255,7 +254,7 @@ internal sealed class Gs2AstBuilder
 		return expression;
 	}
 
-	private Expr BuildInRange(Expr left, GS2Parser.RangeExpressionContext context)
+	private InExpr BuildInRange(Expr left, GS2Parser.RangeExpressionContext context)
 	{
 		if (context.comparisonExpression() != null) return new InExpr(left, BuildComparison(context.comparisonExpression()), null);
 		var expressions = context.expression();

@@ -109,7 +109,7 @@ internal sealed partial class Emitter
 		switch (expr)
 		{
 			case EnumExpr enumExpr:
-				bytecode.Emit(Op.TypeNumber);
+				bytecode.Emit(Opcode.TypeNumber);
 				bytecode.EmitDynamicNumber(enums.TryGetValue(enumExpr.EnumName, out var members) && members.TryGetValue(enumExpr.MemberName, out var value) ? value : 0);
 				break;
 			case NumberExpr number:
@@ -119,15 +119,15 @@ internal sealed partial class Emitter
 				EmitString(str.Value);
 				break;
 			case BoolExpr boolean:
-				bytecode.Emit(boolean.Value ? Op.TypeTrue : Op.TypeFalse);
+				bytecode.Emit(boolean.Value ? Opcode.TypeTrue : Opcode.TypeFalse);
 				break;
 			case NullExpr:
-				bytecode.Emit(Op.TypeNull);
+				bytecode.Emit(Opcode.TypeNull);
 				break;
 			case ArrayLiteralExpr array:
-				bytecode.Emit(Op.TypeArray);
+				bytecode.Emit(Opcode.TypeArray);
 				EmitReversed(array.Values);
-				bytecode.Emit(Op.ArrayEnd);
+				bytecode.Emit(Opcode.ArrayEnd);
 				break;
 		}
 	}
@@ -143,28 +143,28 @@ internal sealed partial class Emitter
 		switch (identifier.Name)
 		{
 			case "this" when grammar == ScriptGrammar.GS1:
-				bytecode.Emit(Op.This);
+				bytecode.Emit(Opcode.This);
 				break;
 			case "temp" when grammar == ScriptGrammar.GS1:
-				bytecode.Emit(Op.Temp);
+				bytecode.Emit(Opcode.Temp);
 				break;
 			case "thiso" when grammar == ScriptGrammar.GS1:
-				bytecode.Emit(Op.Thiso);
+				bytecode.Emit(Opcode.Thiso);
 				break;
 			case "player":
-				bytecode.Emit(Op.Player);
+				bytecode.Emit(Opcode.Player);
 				break;
 			case "playero" when grammar == ScriptGrammar.GS1:
-				bytecode.Emit(Op.Playero);
+				bytecode.Emit(Opcode.Playero);
 				break;
 			case "level":
-				bytecode.Emit(Op.Level);
+				bytecode.Emit(Opcode.Level);
 				break;
 			case "pi":
-				bytecode.Emit(Op.Pi);
+				bytecode.Emit(Opcode.Pi);
 				break;
 			case "params":
-				bytecode.Emit(Op.Params);
+				bytecode.Emit(Opcode.Params);
 				break;
 			default:
 				EmitVariable(identifier.Name);
@@ -175,38 +175,38 @@ internal sealed partial class Emitter
 	private void EmitMember(MemberExpr member)
 	{
 		EmitMemberOwner(member.Object);
-		if (NeedsObjectConversion(member.Object) || member.Object is not IdentifierExpr { Name: "this" } && TryGetCachedRegister(member.Object, out _) || member.Object is ArrayIndexExpr) bytecode.Emit(Op.ConvToObject);
+		if (NeedsObjectConversion(member.Object) || member.Object is not IdentifierExpr { Name: "this" } && TryGetCachedRegister(member.Object, out _) || member.Object is ArrayIndexExpr) bytecode.Emit(Opcode.ConvToObject);
 		EmitVariable(member.Name);
-		bytecode.Emit(Op.MemberAccess);
+		bytecode.Emit(Opcode.MemberAccess);
 	}
 
 	private void EmitDynamicMember(DynamicMemberExpr member)
 	{
 		EmitMemberOwner(member.Object, true);
-		if (NeedsObjectConversion(member.Object) || grammar == ScriptGrammar.GS2 && member.Object is ArrayIndexExpr or IdentifierExpr { Name: "this" }) bytecode.Emit(Op.ConvToObject);
+		if (NeedsObjectConversion(member.Object) || grammar == ScriptGrammar.GS2 && member.Object is ArrayIndexExpr or IdentifierExpr { Name: "this" }) bytecode.Emit(Opcode.ConvToObject);
 		if (!TryEmitGs1NameCast(member.Name))
 		{
 			EmitDynamicMemberName(member.Name);
-			if (grammar == ScriptGrammar.GS1 && NeedsStringConversion(member.Name)) bytecode.Emit(Op.ConvToString);
+			if (grammar == ScriptGrammar.GS1 && NeedsStringConversion(member.Name)) bytecode.Emit(Opcode.ConvToString);
 		}
 
-		bytecode.Emit(Op.MemberAccess);
+		bytecode.Emit(Opcode.MemberAccess);
 	}
 
 	private bool TryEmitGs1NameCast(Expr name)
 	{
 		if (grammar != ScriptGrammar.GS1 || name is not StringCastExpr { Expression: IdentifierExpr or MemberExpr { Object: IdentifierExpr { Name: "temp" } } } cast) return false;
 		EmitNumeric(cast.Expression);
-		bytecode.Emit(Op.Add);
+		bytecode.Emit(Opcode.Add);
 		return true;
 	}
 
 	private void EmitMemberOwner(Expr expr, bool dynamic = false)
 	{
-		if (expr is IdentifierExpr { Name: "this" } && (!dynamic || grammar == ScriptGrammar.GS1)) bytecode.Emit(Op.This);
-		else if (expr is IdentifierExpr { Name: "temp" }) bytecode.Emit(Op.Temp);
-		else if (expr is IdentifierExpr { Name: "thiso" }) bytecode.Emit(Op.Thiso);
-		else if (expr is IdentifierExpr { Name: "playero" }) bytecode.Emit(Op.Playero);
+		if (expr is IdentifierExpr { Name: "this" } && (!dynamic || grammar == ScriptGrammar.GS1)) bytecode.Emit(Opcode.This);
+		else if (expr is IdentifierExpr { Name: "temp" }) bytecode.Emit(Opcode.Temp);
+		else if (expr is IdentifierExpr { Name: "thiso" }) bytecode.Emit(Opcode.Thiso);
+		else if (expr is IdentifierExpr { Name: "playero" }) bytecode.Emit(Opcode.Playero);
 		else Emit(expr);
 	}
 
@@ -234,7 +234,7 @@ internal sealed partial class Emitter
 		if (grammar == ScriptGrammar.GS1)
 		{
 			EmitText(dynamicVar.Name);
-			bytecode.Emit(Op.ObjFromString);
+			bytecode.Emit(Opcode.ObjFromString);
 		}
 		else Emit(new CallExpr("makevar", [dynamicVar.Name]));
 	}
@@ -244,13 +244,13 @@ internal sealed partial class Emitter
 		if (grammar == ScriptGrammar.GS1 && cast.Expression is IdentifierExpr id && _tempAliases.TryPeek(out var tempAliases) && tempAliases.Contains(id.Name))
 		{
 			Emit(new MemberExpr(new IdentifierExpr("temp"), id.Name));
-			bytecode.Emit(Op.ConvToString);
+			bytecode.Emit(Opcode.ConvToString);
 			return;
 		}
 
 		Emit(cast.Expression);
-		if (grammar == ScriptGrammar.GS1 || NeedsStringConversion(cast.Expression)) bytecode.Emit(Op.ConvToString);
-		if (grammar == ScriptGrammar.GS1 && ExpressionTypeOf(cast.Expression) == ExprType.Array) bytecode.Emit(Op.MemberAccess);
+		if (grammar == ScriptGrammar.GS1 || NeedsStringConversion(cast.Expression)) bytecode.Emit(Opcode.ConvToString);
+		if (grammar == ScriptGrammar.GS1 && ExpressionTypeOf(cast.Expression) == ExprType.Array) bytecode.Emit(Opcode.MemberAccess);
 	}
 
 	private void EmitCast(CastExpr cast)
@@ -259,15 +259,15 @@ internal sealed partial class Emitter
 		{
 			case "int":
 				EmitNumeric(cast.Expression);
-				bytecode.Emit(Op.Int);
+				bytecode.Emit(Opcode.Int);
 				break;
 			case "float":
 				EmitNumeric(cast.Expression);
 				break;
 			case "_":
 				Emit(cast.Expression);
-				if (cast.Expression is not StringExpr) bytecode.Emit(Op.ConvToString);
-				bytecode.Emit(Op.Translate);
+				if (cast.Expression is not StringExpr) bytecode.Emit(Opcode.ConvToString);
+				bytecode.Emit(Opcode.Translate);
 				break;
 		}
 	}
@@ -275,17 +275,17 @@ internal sealed partial class Emitter
 	private void EmitArrayIndex(ArrayIndexExpr expr, bool assignmentTarget)
 	{
 		Emit(expr.Target);
-		if (grammar == ScriptGrammar.GS2 || expr.Target is not ArrayIndexExpr) bytecode.Emit(Op.ConvToObject);
+		if (grammar == ScriptGrammar.GS2 || expr.Target is not ArrayIndexExpr) bytecode.Emit(Opcode.ConvToObject);
 		EmitNumeric(expr.Index);
-		if (!assignmentTarget) bytecode.Emit(Op.Array);
+		if (!assignmentTarget) bytecode.Emit(Opcode.Array);
 	}
 
 	private void EmitMultiArrayIndex(MultiArrayIndexExpr expr, bool assignmentTarget)
 	{
 		Emit(expr.Target);
-		bytecode.Emit(Op.ConvToObject);
+		bytecode.Emit(Opcode.ConvToObject);
 		foreach (var index in expr.Indices) EmitNumeric(index);
-		if (!assignmentTarget) bytecode.Emit(Op.ArrayMultiDim);
+		if (!assignmentTarget) bytecode.Emit(Opcode.ArrayMultiDim);
 	}
 
 	private void EmitNewObject(NewObjectExpr newObject)
@@ -294,12 +294,12 @@ internal sealed partial class Emitter
 		if (newObject.Args.Count == 1)
 		{
 			Emit(newObject.Args[0]);
-			bytecode.Emit(Op.InlineNew);
+			bytecode.Emit(Opcode.InlineNew);
 		}
 		else EmitVariable("unknown_object");
 
 		EmitString(newObject.TypeName);
-		bytecode.Emit(Op.NewObject);
+		bytecode.Emit(Opcode.NewObject);
 	}
 
 	private void EmitNewArray(NewArrayExpr newArray)
@@ -307,22 +307,22 @@ internal sealed partial class Emitter
 		for (var i = 0; i < newArray.Dimensions.Count; ++i)
 		{
 			Emit(newArray.Dimensions[i]);
-			bytecode.Emit(i == 0 ? Op.ArrayNew : Op.ArrayNewMultiDim);
+			bytecode.Emit(i == 0 ? Opcode.ArrayNew : Opcode.ArrayNewMultiDim);
 		}
 	}
 
 	private void EmitLambda(LambdaExpr lambda)
 	{
 		EmitFunction(new(lambda.Name, null, true, lambda.Args, lambda.Body), true);
-		bytecode.Emit(Op.This);
+		bytecode.Emit(Opcode.This);
 		EmitVariable(lambda.Name);
-		bytecode.Emit(Op.MemberAccess);
-		bytecode.Emit(Op.ConvToObject);
+		bytecode.Emit(Opcode.MemberAccess);
+		bytecode.Emit(Opcode.ConvToObject);
 	}
 
 	private void EmitLoadRegister(int register)
 	{
-		bytecode.Emit(Op.LoadRegister);
+		bytecode.Emit(Opcode.LoadRegister);
 		bytecode.EmitNumberOperand(register);
 	}
 
@@ -339,25 +339,25 @@ internal sealed partial class Emitter
 	private void EmitNumeric(Expr expr)
 	{
 		Emit(expr);
-		if (NeedsNumericConversion(expr)) bytecode.Emit(Op.ConvToFloat);
+		if (NeedsNumericConversion(expr)) bytecode.Emit(Opcode.ConvToFloat);
 	}
 
 	private void EmitText(Expr expr)
 	{
 		Emit(expr);
-		if (NeedsStringConversion(expr)) bytecode.Emit(Op.ConvToString);
+		if (NeedsStringConversion(expr)) bytecode.Emit(Opcode.ConvToString);
 	}
 
 	private void EmitObject(Expr expr)
 	{
 		Emit(expr);
-		if (NeedsObjectConversion(expr)) bytecode.Emit(Op.ConvToObject);
+		if (NeedsObjectConversion(expr)) bytecode.Emit(Opcode.ConvToObject);
 	}
 
 	private void EmitObjectOrElement(Expr expr)
 	{
 		Emit(expr);
-		if (NeedsObjectConversion(expr) || expr is ArrayIndexExpr) bytecode.Emit(Op.ConvToObject);
+		if (NeedsObjectConversion(expr) || expr is ArrayIndexExpr) bytecode.Emit(Opcode.ConvToObject);
 	}
 
 	private bool NeedsNumericConversion(Expr expr) =>

@@ -1,6 +1,6 @@
 namespace Preagonal.Scripting.GS2Compiler.ByteCode;
 
-internal enum Op : byte
+internal enum Opcode : byte
 {
 	None                = 0,
 	SetIndex            = 1,

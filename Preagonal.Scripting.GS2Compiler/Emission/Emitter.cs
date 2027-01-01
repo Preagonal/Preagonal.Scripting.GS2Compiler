@@ -37,7 +37,7 @@ internal sealed partial class Emitter(BytecodeWriter bytecode, Dictionary<string
 
 	public void EmitFunction(FunctionNode node, bool isLambda = false)
 	{
-		bytecode.Emit(Op.SetIndex);
+		bytecode.Emit(Opcode.SetIndex);
 		var jmpLoc        = bytecode.EmitNumberOperandPlaceholder();
 		var functionName  = FunctionTableName(node);
 		var addedFunction = bytecode.AddFunction(functionName, node.Name, node.ObjectName != null, bytecode.OpIndex);
@@ -47,11 +47,11 @@ internal sealed partial class Emitter(BytecodeWriter bytecode, Dictionary<string
 		_labelAddresses.Push(new(StringComparer.Ordinal));
 		_pendingGotoPatches.Push(new(StringComparer.Ordinal));
 		_labeledLoops.Push(new(StringComparer.Ordinal));
-		bytecode.Emit(Op.TypeArray);
+		bytecode.Emit(Opcode.TypeArray);
 		EmitReversed(node.Args);
-		bytecode.Emit(Op.FuncParamsEnd);
-		bytecode.Emit(Op.Jmp);
-		if (node.Body.Exists(_callDetector.ContainsCall)) bytecode.Emit(Op.CmdCall);
+		bytecode.Emit(Opcode.FuncParamsEnd);
+		bytecode.Emit(Opcode.Jmp);
+		if (node.Body.Exists(_callDetector.ContainsCall)) bytecode.Emit(Opcode.CmdCall);
 		_cachedVariables.Push(CacheVariables(node, isLambda));
 		EmitStatements(node.Body);
 		_cachedVariables.Pop();
@@ -62,9 +62,9 @@ internal sealed partial class Emitter(BytecodeWriter bytecode, Dictionary<string
 		_tempAliases.Pop();
 		if (NeedsImplicitReturn(node))
 		{
-			bytecode.Emit(Op.TypeNumber);
+			bytecode.Emit(Opcode.TypeNumber);
 			bytecode.EmitDynamicNumber(0);
-			bytecode.Emit(Op.Ret);
+			bytecode.Emit(Opcode.Ret);
 		}
 
 		if (isLambda) bytecode.PatchShort(jmpLoc, bytecode.OpIndex);
@@ -141,19 +141,19 @@ internal sealed partial class Emitter(BytecodeWriter bytecode, Dictionary<string
 
 	private void EmitCachedVariable(Expr reference, int register)
 	{
-		if (reference is IdentifierExpr { Name: "params" }) bytecode.Emit(Op.Params);
+		if (reference is IdentifierExpr { Name: "params" }) bytecode.Emit(Opcode.Params);
 		else if (reference is MemberExpr member)
 		{
 			EmitMemberOwner(member.Object);
 			EmitVariable(member.Name);
-			bytecode.Emit(Op.MemberAccess);
+			bytecode.Emit(Opcode.MemberAccess);
 		}
 		else EmitVariable(((IdentifierExpr)reference).Name);
 
-		bytecode.Emit(Op.ResolveVar);
-		bytecode.Emit(Op.StoreRegister);
+		bytecode.Emit(Opcode.ResolveVar);
+		bytecode.Emit(Opcode.StoreRegister);
 		bytecode.EmitNumberOperand(register);
-		bytecode.Emit(Op.IndexDec);
+		bytecode.Emit(Opcode.IndexDec);
 	}
 
 	private bool TryGetCachedRegister(Expr expression, out int register)
@@ -164,19 +164,19 @@ internal sealed partial class Emitter(BytecodeWriter bytecode, Dictionary<string
 
 	private void EmitVariable(string name)
 	{
-		bytecode.Emit(Op.TypeVar);
+		bytecode.Emit(Opcode.TypeVar);
 		bytecode.EmitDynamicStringIndex(bytecode.GetString(name));
 	}
 
 	private void EmitString(string value)
 	{
-		bytecode.Emit(Op.TypeString);
+		bytecode.Emit(Opcode.TypeString);
 		bytecode.EmitDynamicStringIndex(bytecode.GetString(value));
 	}
 
 	private void EmitNativeNumber(double value)
 	{
-		bytecode.Emit(Op.TypeNumber);
+		bytecode.Emit(Opcode.TypeNumber);
 		var nearest = Math.Round(value);
 		if (nearest >= int.MinValue && nearest <= int.MaxValue && Math.Abs(value - nearest) <= 0.0001)
 		{

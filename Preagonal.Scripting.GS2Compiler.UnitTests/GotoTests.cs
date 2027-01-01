@@ -115,9 +115,9 @@ public class GotoTests : TestBase
 	public void Given_jump_without_operand_When_resolving_targets_Then_the_incomplete_jump_is_left_unchanged()
 	{
 		var writer = new BytecodeWriter(0, ScriptGrammar.GS2);
-		writer.Emit(Op.SetIndex);
+		writer.Emit(Opcode.SetIndex);
 		writer.EmitNumberOperand(1);
-		writer.Emit(Op.SetIndex);
+		writer.Emit(Opcode.SetIndex);
 
 		var code = Gs2FeatureParityTests.ReadSegments(writer.ToArray())[4];
 		Assert.Equal(new byte[] { 1, 0xF3, 1, 1 }, code);

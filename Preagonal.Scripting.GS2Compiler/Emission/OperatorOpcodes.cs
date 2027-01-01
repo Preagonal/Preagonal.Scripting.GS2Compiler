@@ -4,38 +4,38 @@ namespace Preagonal.Scripting.GS2Compiler.Emission;
 
 internal static class OperatorOpcodes
 {
-	public static Op BinaryOpcode(string op) =>
+	public static Opcode BinaryOpcode(string op) =>
 		op switch
 		{
-			"+"          => Op.Add,
-			"-"          => Op.Sub,
-			"*"          => Op.Mul,
-			"/"          => Op.Div,
-			"%"          => Op.Mod,
-			"^"          => Op.Pow,
-			"@"          => Op.Join,
-			"=="         => Op.Eq,
-			"!="         => Op.Neq,
-			"<"          => Op.Lt,
-			"<=" or "=<" => Op.Lte,
-			">"          => Op.Gt,
-			">=" or "=>" => Op.Gte,
-			"&"          => Op.BitAnd,
-			"|"          => Op.BitOr,
-			"xor"        => Op.BitXor,
-			"<<"         => Op.ShiftLeft,
-			">>"         => Op.ShiftRight,
-			"&&"         => Op.And,
-			"||"         => Op.Or,
-			_            => Op.None,
+			"+"          => Opcode.Add,
+			"-"          => Opcode.Sub,
+			"*"          => Opcode.Mul,
+			"/"          => Opcode.Div,
+			"%"          => Opcode.Mod,
+			"^"          => Opcode.Pow,
+			"@"          => Opcode.Join,
+			"=="         => Opcode.Eq,
+			"!="         => Opcode.Neq,
+			"<"          => Opcode.Lt,
+			"<=" or "=<" => Opcode.Lte,
+			">"          => Opcode.Gt,
+			">=" or "=>" => Opcode.Gte,
+			"&"          => Opcode.BitAnd,
+			"|"          => Opcode.BitOr,
+			"xor"        => Opcode.BitXor,
+			"<<"         => Opcode.ShiftLeft,
+			">>"         => Opcode.ShiftRight,
+			"&&"         => Opcode.And,
+			"||"         => Opcode.Or,
+			_            => Opcode.None,
 		};
 
-	public static Op CompoundOpcode(string op) =>
+	public static Opcode CompoundOpcode(string op) =>
 		op switch
 		{
-			"<<=" => Op.ShiftLeft,
-			">>=" => Op.ShiftRight,
-			"^="  => Op.Pow,
+			"<<=" => Opcode.ShiftLeft,
+			">>=" => Opcode.ShiftRight,
+			"^="  => Opcode.Pow,
 			_     => BinaryOpcode(op[0].ToString()),
 		};
 }

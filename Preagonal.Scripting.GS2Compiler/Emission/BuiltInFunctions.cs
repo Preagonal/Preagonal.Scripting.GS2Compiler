@@ -6,24 +6,24 @@ namespace Preagonal.Scripting.GS2Compiler.Emission;
 
 internal static class BuiltInFunctions
 {
-	public static readonly Dictionary<string, Op> BuiltInCalls = new(StringComparer.Ordinal)
+	public static readonly Dictionary<string, Opcode> BuiltInCalls = new(StringComparer.Ordinal)
 	{
-		["sin"]    = Op.Sin,
-		["char"]   = Op.Char,
-		["cos"]    = Op.Cos,
-		["arctan"] = Op.Arctan,
-		["vecx"]   = Op.Vecx,
-		["vecy"]   = Op.Vecy,
-		["abs"]    = Op.Abs,
-		["int"]    = Op.Int,
-		["exp"]    = Op.Exp,
-		["log"]    = Op.Log,
-		["random"] = Op.Random,
-		["min"]    = Op.Min,
-		["max"]    = Op.Max,
+		["sin"]    = Opcode.Sin,
+		["char"]   = Opcode.Char,
+		["cos"]    = Opcode.Cos,
+		["arctan"] = Opcode.Arctan,
+		["vecx"]   = Opcode.Vecx,
+		["vecy"]   = Opcode.Vecy,
+		["abs"]    = Opcode.Abs,
+		["int"]    = Opcode.Int,
+		["exp"]    = Opcode.Exp,
+		["log"]    = Opcode.Log,
+		["random"] = Opcode.Random,
+		["min"]    = Opcode.Min,
+		["max"]    = Opcode.Max,
 	};
 
-	public static readonly Dictionary<string, Op> NonReversedBuiltInCalls = new(StringComparer.Ordinal) { ["pow"] = Op.Pow, ["getangle"] = Op.GetAngle, ["getdir"] = Op.GetDir };
+	public static readonly Dictionary<string, Opcode> NonReversedBuiltInCalls = new(StringComparer.Ordinal) { ["pow"] = Opcode.Pow, ["getangle"] = Opcode.GetAngle, ["getdir"] = Opcode.GetDir };
 
 	public static readonly HashSet<string> NonReturningBuiltInCalls = new(StringComparer.Ordinal) { "sleep", "setarray" };
 

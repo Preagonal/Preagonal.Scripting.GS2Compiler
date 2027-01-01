@@ -6,16 +6,11 @@ using Preagonal.Scripting.GSAst;
 
 namespace Preagonal.Scripting.GS2Compiler;
 
-internal static class GS2Compiler
+internal static class ScriptCompiler
 {
 	public static CompilerResponse Compile(string code, string type, string name, bool withHeader, ScriptGrammar grammar)
 	{
-		var parseResult = grammar switch
-		{
-			ScriptGrammar.GS2 => AntlrGs2Parser.Parse(code),
-			ScriptGrammar.GS1 => AntlrGs1Parser.Parse(code),
-			_                 => AntlrGs2Parser.Parse(code),
-		};
+		var parseResult = grammar == ScriptGrammar.GS1 ? AntlrGs1Parser.Parse(code) : AntlrGs2Parser.Parse(code);
 		if (parseResult.ErrorMessage != null || parseResult.Program == null) return new() { Success = false, ErrMsg = parseResult.ErrorMessage ?? "malformed input\n", ByteCode = [], JoinedClasses = [] };
 		var program  = parseResult.Program;
 		var bytecode = new BytecodeWriter(program.Gs1EventFlags, grammar);

@@ -15,7 +15,7 @@ internal sealed partial class Emitter
 		{
 			case { Name: "strtofloat", Args: [var value] } when grammar == ScriptGrammar.GS1:
 				Emit(value);
-				bytecode.Emit(Op.ConvToFloat);
+				bytecode.Emit(Opcode.ConvToFloat);
 				break;
 			case { Name: "random" or "min" or "max" or "log" }:
 				foreach (var argument in call.Args) EmitNumericArgument(argument);
@@ -37,20 +37,20 @@ internal sealed partial class Emitter
 				break;
 			case { Name: "sleep" }:
 				foreach (var argument in call.Args) EmitNumeric(argument);
-				bytecode.Emit(Op.Sleep);
+				bytecode.Emit(Opcode.Sleep);
 				break;
 			case { Name: "setarray" }:
 				if (call.Args.Count > 0) EmitObject(call.Args[0]);
 				if (call.Args.Count > 1) EmitNumeric(call.Args[1]);
-				bytecode.Emit(Op.SetArray);
+				bytecode.Emit(Opcode.SetArray);
 				break;
 			case { Name: "makevar" }:
 				EmitMakeVariable(call);
 				break;
 			case { Name: "format" }:
-				bytecode.Emit(Op.TypeArray);
+				bytecode.Emit(Opcode.TypeArray);
 				EmitReversed(call.Args);
-				bytecode.Emit(Op.Format);
+				bytecode.Emit(Opcode.Format);
 				break;
 			default:
 				EmitScriptCall(call);
@@ -61,7 +61,7 @@ internal sealed partial class Emitter
 	private void EmitNumericArgument(Expr argument)
 	{
 		Emit(argument);
-		if (NeedsNumericConversion(argument) || grammar == ScriptGrammar.GS1 && argument is CastExpr { Type: "float" }) bytecode.Emit(Op.ConvToFloat);
+		if (NeedsNumericConversion(argument) || grammar == ScriptGrammar.GS1 && argument is CastExpr { Type: "float" }) bytecode.Emit(Opcode.ConvToFloat);
 	}
 
 	private void EmitArrayLength(CallExpr call)
@@ -70,14 +70,14 @@ internal sealed partial class Emitter
 			foreach (var argument in call.Args)
 			{
 				Emit(argument);
-				bytecode.Emit(Op.ObjFromString);
-				bytecode.Emit(Op.ConvToObject);
+				bytecode.Emit(Opcode.ObjFromString);
+				bytecode.Emit(Opcode.ConvToObject);
 			}
 		else
 			for (var i = call.Args.Count - 1; i >= 0; --i)
 				EmitObject(call.Args[i]);
 
-		bytecode.Emit(Op.ObjSize);
+		bytecode.Emit(Opcode.ObjSize);
 	}
 
 	private void EmitWaitFor(CallExpr call)
@@ -89,7 +89,7 @@ internal sealed partial class Emitter
 			else Emit(call.Args[i]);
 		}
 
-		bytecode.Emit(Op.WaitFor);
+		bytecode.Emit(Opcode.WaitFor);
 	}
 
 	private void EmitMakeVariable(CallExpr call)
@@ -97,52 +97,52 @@ internal sealed partial class Emitter
 		for (var i = call.Args.Count - 1; i >= 0; --i)
 		{
 			Emit(call.Args[i]);
-			if (grammar == ScriptGrammar.GS1 || NeedsStringConversion(call.Args[i])) bytecode.Emit(Op.ConvToString);
+			if (grammar == ScriptGrammar.GS1 || NeedsStringConversion(call.Args[i])) bytecode.Emit(Opcode.ConvToString);
 		}
 
-		bytecode.Emit(Op.MakeVar);
+		bytecode.Emit(Opcode.MakeVar);
 	}
 
 	private void EmitScriptCall(CallExpr call)
 	{
 		if (call.Name == "join" && call.Args is [StringExpr joinedClass]) JoinedClasses.Add(joinedClass.Value);
-		bytecode.Emit(Op.TypeArray);
+		bytecode.Emit(Opcode.TypeArray);
 		EmitReversed(call.Args);
 		if (TryGetCachedRegister(new IdentifierExpr(call.Name), out var register)) EmitLoadRegister(register);
 		else EmitVariable(call.Name);
-		bytecode.Emit(Op.Call);
+		bytecode.Emit(Opcode.Call);
 	}
 
 	private void EmitChainedCall(ChainedCallExpr call)
 	{
-		bytecode.Emit(Op.TypeArray);
+		bytecode.Emit(Opcode.TypeArray);
 		EmitReversed(call.Args);
 		Emit(call.Call);
-		bytecode.Emit(Op.Call);
+		bytecode.Emit(Opcode.Call);
 	}
 
 	private void EmitDynamicMethodCall(DynamicMethodCallExpr call)
 	{
-		bytecode.Emit(Op.TypeArray);
+		bytecode.Emit(Opcode.TypeArray);
 		EmitReversed(call.Args);
 		EmitMemberOwner(call.Object, true);
-		if (NeedsObjectConversion(call.Object) || call.Object is ArrayIndexExpr || grammar == ScriptGrammar.GS2 && call.Object is IdentifierExpr { Name: "this" }) bytecode.Emit(Op.ConvToObject);
+		if (NeedsObjectConversion(call.Object) || call.Object is ArrayIndexExpr || grammar == ScriptGrammar.GS2 && call.Object is IdentifierExpr { Name: "this" }) bytecode.Emit(Opcode.ConvToObject);
 		_dynamicMethodName = grammar == ScriptGrammar.GS1 || call.Name is StringCastExpr;
 		if (!TryEmitGs1NameCast(call.Name)) EmitDynamicMemberName(call.Name is StringCastExpr { Expression: BinaryExpr { Op: "@" } nameConcat } ? nameConcat : call.Name);
 		_dynamicMethodName = false;
-		if (grammar == ScriptGrammar.GS1 && NeedsStringConversion(call.Name) && call.Name is not BinaryExpr { Op: "@" }) bytecode.Emit(Op.ConvToString);
-		bytecode.Emit(Op.MemberAccess);
-		bytecode.Emit(Op.Call);
+		if (grammar == ScriptGrammar.GS1 && NeedsStringConversion(call.Name) && call.Name is not BinaryExpr { Op: "@" }) bytecode.Emit(Opcode.ConvToString);
+		bytecode.Emit(Opcode.MemberAccess);
+		bytecode.Emit(Opcode.Call);
 	}
 
 	private void EmitMethodCall(MethodCallExpr call)
 	{
 		if (call.Name == "join" && call.Args is [StringExpr joinedClass]) JoinedClasses.Add(joinedClass.Value);
 		if (TryEmitStringMethod(call) || TryEmitObjectMethod(call)) return;
-		bytecode.Emit(Op.TypeArray);
+		bytecode.Emit(Opcode.TypeArray);
 		EmitReversed(call.Args);
 		Emit(new MemberExpr(call.Object, call.Name));
-		bytecode.Emit(Op.Call);
+		bytecode.Emit(Opcode.Call);
 	}
 
 	private bool TryEmitStringMethod(MethodCallExpr call)
@@ -150,10 +150,10 @@ internal sealed partial class Emitter
 		switch (call)
 		{
 			case { Name: "lower" or "upper", Args.Count: 0 } when grammar == ScriptGrammar.GS2:
-				bytecode.Emit(Op.TypeArray);
+				bytecode.Emit(Opcode.TypeArray);
 				EmitText(call.Object);
 				EmitVariable(call.Name == "lower" ? "lowercase" : "uppercase");
-				bytecode.Emit(Op.Call);
+				bytecode.Emit(Opcode.Call);
 				return true;
 			case { Name: "length", Args.Count: 0 }:
 				EmitLength(call.Object);
@@ -162,26 +162,26 @@ internal sealed partial class Emitter
 				EmitSubstring(call);
 				return true;
 			case { Name: "pos" }:
-				EmitSearch(call, Op.ObjPos);
+				EmitSearch(call, Opcode.ObjPos);
 				return true;
 			case { Name: "positions" }:
-				EmitSearch(call, Op.ObjPositions);
+				EmitSearch(call, Opcode.ObjPositions);
 				return true;
 			case { Name: "charat" }:
 				Emit(call.Object);
-				bytecode.Emit(Op.ConvToString);
+				bytecode.Emit(Opcode.ConvToString);
 				foreach (var argument in call.Args) EmitNumeric(argument);
-				bytecode.Emit(Op.ObjCharAt);
+				bytecode.Emit(Opcode.ObjCharAt);
 				return true;
 			case { Name: "starts" or "ends" }:
 				Emit(call.Object);
-				if (grammar == ScriptGrammar.GS2 || NeedsStringConversion(call.Object)) bytecode.Emit(Op.ConvToString);
+				if (grammar == ScriptGrammar.GS2 || NeedsStringConversion(call.Object)) bytecode.Emit(Opcode.ConvToString);
 				foreach (var argument in call.Args) EmitText(argument);
-				bytecode.Emit(call.Name == "starts" ? Op.ObjStarts : Op.ObjEnds);
+				bytecode.Emit(call.Name == "starts" ? Opcode.ObjStarts : Opcode.ObjEnds);
 				return true;
 			case { Name: "trim", Args.Count: 0 }:
 				EmitText(call.Object);
-				bytecode.Emit(Op.ObjTrim);
+				bytecode.Emit(Opcode.ObjTrim);
 				return true;
 			case { Name: "tokenize" }:
 				EmitTokenize(call);
@@ -197,37 +197,37 @@ internal sealed partial class Emitter
 		{
 			case { Name: "size", Args.Count: 0 }:
 				EmitObjectOrElement(call.Object);
-				bytecode.Emit(Op.ObjSize);
+				bytecode.Emit(Opcode.ObjSize);
 				return true;
 			case { Name: "type", Args.Count: 0 }:
 				EmitObject(call.Object);
-				bytecode.Emit(Op.ObjType);
+				bytecode.Emit(Opcode.ObjType);
 				return true;
 			case { Name: "indices", Args: [] }:
 				Emit(call.Object);
-				bytecode.Emit(Op.ObjIndices);
+				bytecode.Emit(Opcode.ObjIndices);
 				return true;
 			case { Name: "indices", Args: [var argument] }:
 				EmitObject(call.Object);
 				Emit(argument);
-				bytecode.Emit(Op.ObjIndices);
+				bytecode.Emit(Opcode.ObjIndices);
 				return true;
 			case { Name: "link", Args.Count: 0 }:
 				Emit(call.Object);
-				if (grammar == ScriptGrammar.GS2 && NeedsObjectConversion(call.Object)) bytecode.Emit(Op.ConvToObject);
-				bytecode.Emit(Op.ObjLink);
+				if (grammar == ScriptGrammar.GS2 && NeedsObjectConversion(call.Object)) bytecode.Emit(Opcode.ConvToObject);
+				bytecode.Emit(Opcode.ObjLink);
 				return true;
 			case { Name: "index" }:
 				EmitObjectOrElement(call.Object);
 				EmitAll(call.Args);
-				bytecode.Emit(Op.ObjIndex);
+				bytecode.Emit(Opcode.ObjIndex);
 				return true;
 			case { Name: "subarray" }:
 				EmitSubarray(call);
 				return true;
 			case { Name: "clear", Args.Count: 0 }:
 				EmitObject(call.Object);
-				bytecode.Emit(Op.ObjClear);
+				bytecode.Emit(Opcode.ObjClear);
 				return true;
 			case { Name: "add" or "delete" }:
 				EmitAddOrDelete(call);
@@ -249,28 +249,28 @@ internal sealed partial class Emitter
 		}
 
 		Emit(target);
-		bytecode.Emit(Op.ConvToString);
-		bytecode.Emit(Op.ObjLength);
+		bytecode.Emit(Opcode.ConvToString);
+		bytecode.Emit(Opcode.ObjLength);
 	}
 
 	private void EmitSubstring(MethodCallExpr call)
 	{
 		Emit(call.Object);
-		if (grammar == ScriptGrammar.GS1 || NeedsStringConversion(call.Object)) bytecode.Emit(Op.ConvToString);
+		if (grammar == ScriptGrammar.GS1 || NeedsStringConversion(call.Object)) bytecode.Emit(Opcode.ConvToString);
 		foreach (var argument in call.Args) EmitNumeric(argument);
 		if (call.Args.Count == 1)
 		{
-			bytecode.Emit(Op.TypeNumber);
+			bytecode.Emit(Opcode.TypeNumber);
 			bytecode.EmitDynamicNumber(-1);
 		}
 
-		bytecode.Emit(Op.ObjSubstr);
+		bytecode.Emit(Opcode.ObjSubstr);
 	}
 
-	private void EmitSearch(MethodCallExpr call, Op search)
+	private void EmitSearch(MethodCallExpr call, Opcode search)
 	{
 		Emit(call.Object);
-		bytecode.Emit(Op.ConvToString);
+		bytecode.Emit(Opcode.ConvToString);
 		foreach (var argument in call.Args) EmitText(argument);
 		bytecode.Emit(search);
 	}
@@ -278,10 +278,10 @@ internal sealed partial class Emitter
 	private void EmitTokenize(MethodCallExpr call)
 	{
 		Emit(call.Object);
-		if (grammar == ScriptGrammar.GS2 || NeedsStringConversion(call.Object)) bytecode.Emit(Op.ConvToString);
+		if (grammar == ScriptGrammar.GS2 || NeedsStringConversion(call.Object)) bytecode.Emit(Opcode.ConvToString);
 		if (call.Args.Count == 0) EmitString(" ,");
 		else EmitAll(call.Args);
-		bytecode.Emit(Op.ObjTokenize);
+		bytecode.Emit(Opcode.ObjTokenize);
 	}
 
 	private void EmitSubarray(MethodCallExpr call)
@@ -298,34 +298,34 @@ internal sealed partial class Emitter
 			Emit(call.Object);
 		}
 
-		bytecode.Emit(Op.ObjSubarray);
+		bytecode.Emit(Opcode.ObjSubarray);
 	}
 
 	private void EmitAddOrDelete(MethodCallExpr call)
 	{
 		Emit(call.Object);
-		if (!(grammar == ScriptGrammar.GS1 && call.Object is DynamicVarExpr) && (NeedsObjectConversion(call.Object) || call.Object is ArrayIndexExpr)) bytecode.Emit(Op.ConvToObject);
+		if (!(grammar == ScriptGrammar.GS1 && call.Object is DynamicVarExpr) && (NeedsObjectConversion(call.Object) || call.Object is ArrayIndexExpr)) bytecode.Emit(Opcode.ConvToObject);
 		foreach (var argument in call.Args)
 		{
 			Emit(argument);
-			if (grammar == ScriptGrammar.GS2 && call.Name == "delete" && NeedsNumericConversion(argument)) bytecode.Emit(Op.ConvToFloat);
+			if (grammar == ScriptGrammar.GS2 && call.Name == "delete" && NeedsNumericConversion(argument)) bytecode.Emit(Opcode.ConvToFloat);
 		}
 
-		bytecode.Emit(call.Name == "add" ? Op.ObjAddString : Op.ObjDeleteString);
+		bytecode.Emit(call.Name == "add" ? Opcode.ObjAddString : Opcode.ObjDeleteString);
 	}
 
 	private void EmitListEdit(MethodCallExpr call)
 	{
 		Emit(call.Object);
-		if (!(grammar == ScriptGrammar.GS1 && call.Object is DynamicVarExpr) && NeedsObjectConversion(call.Object)) bytecode.Emit(Op.ConvToObject);
+		if (!(grammar == ScriptGrammar.GS1 && call.Object is DynamicVarExpr) && NeedsObjectConversion(call.Object)) bytecode.Emit(Opcode.ConvToObject);
 		EmitReversed(call.Args);
-		if (grammar == ScriptGrammar.GS2 && call.Name is "insert" or "replace" && call.Args.Count > 0 && NeedsNumericConversion(call.Args[0])) bytecode.Emit(Op.ConvToFloat);
+		if (grammar == ScriptGrammar.GS2 && call.Name is "insert" or "replace" && call.Args.Count > 0 && NeedsNumericConversion(call.Args[0])) bytecode.Emit(Opcode.ConvToFloat);
 		bytecode.Emit(
 			call.Name switch
 			{
-				"insert" => Op.ObjInsertString,
-				"remove" => Op.ObjRemoveString,
-				_        => Op.ObjReplaceString,
+				"insert" => Opcode.ObjInsertString,
+				"remove" => Opcode.ObjRemoveString,
+				_        => Opcode.ObjReplaceString,
 			}
 		);
 	}

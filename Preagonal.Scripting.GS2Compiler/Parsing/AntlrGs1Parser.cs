@@ -18,7 +18,7 @@ internal static class AntlrGs1Parser
 			lexer.AddErrorListener(listener);
 			parser.AddErrorListener(listener);
 			var program = parser.program();
-			return parser.NumberOfSyntaxErrors == 0 ? new(new Gs1AstBuilder(code).Build(program), null) : new(null, SyntaxErrorMessage.Format(code, 1));
+			return parser.NumberOfSyntaxErrors == 0 ? new(new Gs1AstBuilder().Build(program), null) : new(null, SyntaxErrorMessage.Format(code, 1));
 		}
 		catch (ParseFailure ex)
 		{
