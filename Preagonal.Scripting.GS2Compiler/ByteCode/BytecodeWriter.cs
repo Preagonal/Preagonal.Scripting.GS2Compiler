@@ -35,10 +35,10 @@ internal sealed class BytecodeWriter
 		return index;
 	}
 
-	public bool AddFunction(string name, string hashName, bool qualified, int opIndex, int jmpLoc)
+	public bool AddFunction(string name, string hashName, bool qualified, int opIndex)
 	{
 		if (!qualified && !_functionSet.Add(name)) return false;
-		_functions.Add(new(name, hashName, qualified, opIndex, jmpLoc));
+		_functions.Add(new(name, hashName, qualified, opIndex));
 		return true;
 	}
 
