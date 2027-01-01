@@ -22,9 +22,11 @@ internal static class ExpressionAnalysis
 		node switch
 		{
 			CastExpr { Type: "int" or "float" } => true,
-			CallExpr call => BuiltInCalls.ContainsKey(call.Name) || call.Name != "pow" && NonReversedBuiltInCalls.ContainsKey(call.Name) || call.Name is "arraylen" or "sarraylen" or "waitfor" or "sleep" or "setarray" or "makevar" or "format",
-			MethodCallExpr call => call.Name is "size" or "type" or "indices" or "link" or "index" or "length" or "substring" or "pos" or "charat" or "starts" or "ends" or "trim" or "tokenize" or "positions" or "subarray" or "clear" or "add"
-				or "delete" or "insert" or "remove" or "replace" or "lower" or "upper",
+			CallExpr call => BuiltInCalls.ContainsKey(call.Name) ||
+			                 call.Name != "pow" && NonReversedBuiltInCalls.ContainsKey(call.Name) ||
+			                 call.Name is "arraylen" or "sarraylen" or "waitfor" or "sleep" or "setarray" or "makevar" or "format",
+			MethodCallExpr call => call.Name is "size" or "type" or "indices" or "link" or "index" or "length" or "substring" or "pos" or "charat" or "starts" or "ends" or "trim" or "tokenize" or "positions" or "subarray" or "clear"
+				or "add" or "delete" or "insert" or "remove" or "replace" or "lower" or "upper",
 			_ => false,
 		};
 

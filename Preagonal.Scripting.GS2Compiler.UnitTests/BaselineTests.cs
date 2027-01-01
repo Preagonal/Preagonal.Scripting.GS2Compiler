@@ -1325,10 +1325,10 @@ public class BaselineTests : TestBase
 
 	private sealed class BaselineData
 	{
-		[JsonPropertyName("bytecode_hash")] public string BytecodeHash { get; set; } = "";
-		[JsonPropertyName("bytecode_size")] public int    BytecodeSize { get; set; }
+		[JsonPropertyName("bytecode_hash")] public string BytecodeHash { get; init; } = "";
+		[JsonPropertyName("bytecode_size")] public int    BytecodeSize { get; init; }
 
 		[JsonPropertyName("compilation_success")]
-		public bool CompilationSuccess { get; set; }
+		public bool CompilationSuccess { get; init; }
 	}
 }

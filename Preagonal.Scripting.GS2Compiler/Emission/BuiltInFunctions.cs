@@ -25,15 +25,16 @@ internal static class BuiltInFunctions
 
 	public static readonly Dictionary<string, Opcode> NonReversedBuiltInCalls = new(StringComparer.Ordinal) { ["pow"] = Opcode.Pow, ["getangle"] = Opcode.GetAngle, ["getdir"] = Opcode.GetDir };
 
-	public static readonly HashSet<string> NonReturningBuiltInCalls = new(StringComparer.Ordinal) { "sleep", "setarray" };
+	public static readonly HashSet<string> NonReturningBuiltInCalls = [with(StringComparer.Ordinal), "sleep", "setarray"];
 
-	public static readonly HashSet<string> NonReturningMethodCalls = new(StringComparer.Ordinal)
-	{
+	public static readonly HashSet<string> NonReturningMethodCalls =
+	[
+		with(StringComparer.Ordinal),
 		"clear",
 		"add",
 		"delete",
 		"insert",
 		"remove",
 		"replace",
-	};
+	];
 }

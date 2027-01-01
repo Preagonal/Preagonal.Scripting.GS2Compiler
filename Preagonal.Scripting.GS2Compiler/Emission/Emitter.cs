@@ -4,7 +4,6 @@ using System.Globalization;
 using System.Linq;
 using Preagonal.Scripting.GS2Compiler.ByteCode;
 using Preagonal.Scripting.GSAst;
-using static Preagonal.Scripting.GS2Compiler.Emission.ExpressionAnalysis;
 using static Preagonal.Scripting.GS2Compiler.Emission.StatementAnalysis;
 
 namespace Preagonal.Scripting.GS2Compiler.Emission;
@@ -88,11 +87,10 @@ internal sealed partial class Emitter(BytecodeWriter bytecode, Dictionary<string
 	private Dictionary<Expr, int> CacheVariables(FunctionNode node, bool isLambda)
 	{
 		var (references, initialBindings) = CollectCacheReferences(node);
-		var cachedVariables =
-			NativeHash.Order(references.GroupBy(reference => reference.Expression), group => CacheName(group.Key))
-				.Where(group => (!isLambda || grammar == ScriptGrammar.GS1) && (group.Count() >= 5 || group.Any(reference => reference.InLoop)))
-				.Select((group, index) => (group.Key, Index: index))
-				.ToDictionary(pair => pair.Key, pair => pair.Index);
+		var cachedVariables = NativeHash.Order(references.GroupBy(reference => reference.Expression), group => CacheName(group.Key))
+		                                .Where(group => (!isLambda || grammar == ScriptGrammar.GS1) && (group.Count() >= 5 || group.Any(reference => reference.InLoop)))
+		                                .Select((group, index) => (group.Key, Index: index))
+		                                .ToDictionary(pair => pair.Key, pair => pair.Index);
 		foreach (var (reference, index) in cachedVariables) EmitCachedVariable(reference, index);
 
 		foreach (var (name, binding) in initialBindings)
@@ -178,7 +176,7 @@ internal sealed partial class Emitter(BytecodeWriter bytecode, Dictionary<string
 	{
 		bytecode.Emit(Opcode.TypeNumber);
 		var nearest = Math.Round(value);
-		if (nearest >= int.MinValue && nearest <= int.MaxValue && Math.Abs(value - nearest) <= 0.0001)
+		if (nearest is >= int.MinValue and <= int.MaxValue && Math.Abs(value - nearest) <= 0.0001)
 		{
 			bytecode.EmitDynamicNumber((int)nearest);
 			return;

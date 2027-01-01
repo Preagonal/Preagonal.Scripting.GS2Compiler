@@ -7,10 +7,8 @@ using Preagonal.Scripting.GS2Compiler.Enums;
 
 namespace Preagonal.Scripting.GS2Compiler.ByteCode;
 
-internal sealed class BytecodeWriter
+internal sealed class BytecodeWriter(int gs1EventFlags, ScriptGrammar grammar)
 {
-	private readonly int                     _gs1EventFlags;
-	private readonly ScriptGrammar           _grammar;
 	private readonly List<byte>              _code           = [];
 	private readonly List<string>            _strings        = [];
 	private readonly Dictionary<string, int> _stringIndex    = new(StringComparer.Ordinal);
@@ -19,12 +17,6 @@ internal sealed class BytecodeWriter
 	private readonly List<int>               _prejumpPatches = [];
 	private          Opcode                  _lastOp         = Opcode.None;
 	public           int                     OpIndex { get; private set; }
-
-	public BytecodeWriter(int gs1EventFlags, ScriptGrammar grammar)
-	{
-		_gs1EventFlags = gs1EventFlags;
-		_grammar       = grammar;
-	}
 
 	public int GetString(string value)
 	{
@@ -98,13 +90,13 @@ internal sealed class BytecodeWriter
 
 	public void EmitDynamicNumber(int value)
 	{
-		var offset = _lastOp == Opcode.TypeNumber || _lastOp == Opcode.SetIndex || _lastOp == Opcode.SetIndexTrue ? 3 : 0;
-		if (value >= sbyte.MinValue && value <= sbyte.MaxValue)
+		var offset = _lastOp is Opcode.TypeNumber or Opcode.SetIndex or Opcode.SetIndexTrue ? 3 : 0;
+		if (value is >= sbyte.MinValue and <= sbyte.MaxValue)
 		{
 			_code.Add((byte)(OperandPrefix.IndexByte + offset));
 			_code.Add(unchecked((byte)(sbyte)value));
 		}
-		else if (value >= short.MinValue && value <= short.MaxValue)
+		else if (value is >= short.MinValue and <= short.MaxValue)
 		{
 			_code.Add((byte)(OperandPrefix.IndexShort + offset));
 			WriteShort(_code, value);
@@ -127,10 +119,10 @@ internal sealed class BytecodeWriter
 		PatchPrejumps();
 		RedirectSetIndexTargets();
 		MinimizeDynamicNumbers();
-		List<byte> result        = [];
-		List<byte> gs1EventFlags = [];
-		WriteInt(gs1EventFlags, _gs1EventFlags);
-		WriteSegment(result, BytecodeSegment.Gs1EventFlags, gs1EventFlags);
+		List<byte> result = [];
+		List<byte> flags  = [];
+		WriteInt(flags, gs1EventFlags);
+		WriteSegment(result, BytecodeSegment.Gs1EventFlags, flags);
 		List<byte> functions = [];
 		foreach (var function in OrderedFunctions())
 		{
@@ -160,7 +152,7 @@ internal sealed class BytecodeWriter
 			{
 				ref readonly var instruction = ref instructions[index];
 				if (!(IsTargetInstruction(instruction.Op) || instruction.Op == Opcode.SetIndex) || instruction.OperandValue is not { } value) continue;
-				var target = ResolveSetIndexTarget(value, instructions, _grammar == ScriptGrammar.GS1 ? instruction.Op : Opcode.None, index + 1);
+				var target = ResolveSetIndexTarget(value, instructions, grammar == ScriptGrammar.GS1 ? instruction.Op : Opcode.None, index + 1);
 				if (target != value) WriteDynamicNumber(instruction.OperandOffset, target);
 			}
 		}
@@ -194,9 +186,9 @@ internal sealed class BytecodeWriter
 		{
 			var op            = (Opcode)_code[offset++];
 			var operandOffset = offset;
-			var (value, length) = HasDynamicOperand(op) && offset < _code.Count ? ReadDynamicOperand(offset) : (null, 0);
-			offset         += length;
-			arena[count++] =  new(op, operandOffset, value);
+			var (value, length) =  HasDynamicOperand(op) && offset < _code.Count ? ReadDynamicOperand(offset) : (null, 0);
+			offset              += length;
+			arena[count++]      =  new(op, operandOffset, value);
 		}
 
 		return arena[..count];
@@ -230,12 +222,14 @@ internal sealed class BytecodeWriter
 			_code[offset] = OperandPrefix.NumberShort;
 			_code.Insert(offset + 1, 0);
 		}
-		else if (_code[offset] != OperandPrefix.NumberShort) _code[offset] = OperandPrefix.NumberShort;
+		else _code[offset] = OperandPrefix.NumberShort;
 
 		PatchShort(offset + 1, value);
 	}
 
-	private static bool HasDynamicOperand(Opcode op) => op is Opcode.SetIndex or Opcode.SetIndexTrue or Opcode.Or or Opcode.If or Opcode.And or Opcode.TypeNumber or Opcode.TypeString or Opcode.TypeVar or Opcode.StoreRegister or Opcode.LoadRegister or Opcode.InRange or Opcode.With or Opcode.Foreach;
+	private static bool HasDynamicOperand(Opcode op) =>
+		op is Opcode.SetIndex or Opcode.SetIndexTrue or Opcode.Or or Opcode.If or Opcode.And or Opcode.TypeNumber or Opcode.TypeString or Opcode.TypeVar or Opcode.StoreRegister or Opcode.LoadRegister or Opcode.InRange or Opcode.With
+			or Opcode.Foreach;
 
 	private static bool IsTargetInstruction(Opcode op) => op is Opcode.SetIndexTrue or Opcode.Or or Opcode.If or Opcode.And;
 
@@ -255,7 +249,7 @@ internal sealed class BytecodeWriter
 				case OperandPrefix.NumberShort:
 				{
 					var value = (short)((_code[i + 1] << 8) | _code[i + 2]);
-					if (value >= sbyte.MinValue && value <= sbyte.MaxValue)
+					if (value is >= sbyte.MinValue and <= sbyte.MaxValue)
 					{
 						_code[i]     = OperandPrefix.NumberByte;
 						_code[i + 1] = unchecked((byte)(sbyte)value);

@@ -48,8 +48,7 @@ internal static class Program
 		var outDir  = Path.GetDirectoryName(outPath);
 		if (!string.IsNullOrEmpty(outDir)) Directory.CreateDirectory(outDir);
 		File.WriteAllBytes(outPath, response.ByteCode);
-		if (verbose) Console.WriteLine($" -> saved to {outPath}");
-		else Console.WriteLine("Compilation successful");
+		Console.WriteLine(verbose ? $" -> saved to {outPath}" : "Compilation successful");
 		return true;
 	}
 }

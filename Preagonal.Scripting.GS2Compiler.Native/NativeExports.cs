@@ -8,12 +8,12 @@ public static unsafe class NativeExports
 	[StructLayout(LayoutKind.Sequential)]
 	public struct Response
 	{
-		public                               byte   Success;
-		public                               IntPtr ErrMsg;
-		public                               IntPtr ByteCode;
-		public                               uint   ByteCodeSize;
-		public                               IntPtr JoinedClasses;
-		public                               uint   JoinedClassesCount;
+		public byte   Success;
+		public IntPtr ErrMsg;
+		public IntPtr ByteCode;
+		public uint   ByteCodeSize;
+		public IntPtr JoinedClasses;
+		public uint   JoinedClassesCount;
 	}
 
 	[UnmanagedCallersOnly(EntryPoint = "compile_code_no_header")]
@@ -45,11 +45,7 @@ public static unsafe class NativeExports
 		}
 		catch (Exception exception)
 		{
-			return new()
-			{
-				Success = 0,
-				ErrMsg  = Marshal.StringToCoTaskMemUTF8(exception.Message),
-			};
+			return new() { Success = 0, ErrMsg = Marshal.StringToCoTaskMemUTF8(exception.Message), };
 		}
 	}
 

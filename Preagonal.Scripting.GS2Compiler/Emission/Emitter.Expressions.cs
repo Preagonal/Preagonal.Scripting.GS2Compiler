@@ -361,7 +361,7 @@ internal sealed partial class Emitter
 	}
 
 	private bool NeedsNumericConversion(Expr expr) =>
-		grammar == ScriptGrammar.GS2 && expr is IdentifierExpr { Name: "pi" } ? false : grammar == ScriptGrammar.GS2 && expr is CastExpr { Type: "int" or "float" } or TernaryExpr || ExpressionTypeOf(expr) != ExprType.Number;
+		!(grammar == ScriptGrammar.GS2 && expr is IdentifierExpr { Name: "pi" }) && (grammar == ScriptGrammar.GS2 && expr is CastExpr { Type: "int" or "float" } or TernaryExpr || ExpressionTypeOf(expr) != ExprType.Number);
 
 	private bool NeedsStringConversion(Expr expr) => grammar == ScriptGrammar.GS2 && expr is TernaryExpr or CastExpr { Type: "_" } || ExpressionTypeOf(expr) != ExprType.String;
 }

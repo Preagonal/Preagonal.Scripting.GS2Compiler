@@ -450,9 +450,8 @@ internal sealed partial class Gs1AstBuilder(bool foldConditions = true)
 
 			var operand = buildOperand(child);
 			if (operand == null) continue;
-			if (expression == null) expression = operand;
-			else expression                    = BuildNumericBinary(expression, op ?? throw Failure(context), operand);
-			op = null;
+			expression = expression == null ? operand : BuildNumericBinary(expression, op ?? throw Failure(context), operand);
+			op         = null;
 		}
 
 		return expression ?? throw Failure(context);

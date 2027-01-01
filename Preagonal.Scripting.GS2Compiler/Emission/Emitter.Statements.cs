@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using Preagonal.Scripting.GS2Compiler.ByteCode;
 using Preagonal.Scripting.GSAst;
@@ -92,7 +91,7 @@ internal sealed partial class Emitter
 
 	private void EmitIf(IfStmt statement)
 	{
-		if (grammar == ScriptGrammar.GS2 && statement.Condition is BoolExpr && statement.ThenBody.Count == 0 && statement.ElseBody.Count == 0) return;
+		if (grammar == ScriptGrammar.GS2 && statement is { Condition: BoolExpr, ThenBody.Count: 0, ElseBody.Count: 0 }) return;
 		if (statement.ThenBody.Count == 0 && statement.ElseBody.Count == 0)
 		{
 			Emit(statement.Condition, EmitOptions.Operand);

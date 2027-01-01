@@ -13,8 +13,7 @@ public class OutputSnapshotTests : TestBase
 	private static readonly bool                            Update            = Environment.GetEnvironmentVariable("UPDATE_OUTPUT_SNAPSHOT") == "1";
 	private static readonly Lazy<Dictionary<string, Input>> Inputs            = new(() => ReadInputs().ToDictionary(input => input.Key, StringComparer.Ordinal));
 
-	private static readonly Lazy<Dictionary<string, string>> Snapshot =
-		new(() => File.ReadAllLines(SnapshotPath).Select(line => line.Split('\t', 2)).ToDictionary(parts => parts[0], parts => parts[1], StringComparer.Ordinal));
+	private static readonly Lazy<Dictionary<string, string>> Snapshot = new(() => File.ReadAllLines(SnapshotPath).Select(line => line.Split('\t', 2)).ToDictionary(parts => parts[0], parts => parts[1], StringComparer.Ordinal));
 
 	public static IEnumerable<object[]> InputKeys() => Inputs.Value.Keys.Select(key => new object[] { key });
 

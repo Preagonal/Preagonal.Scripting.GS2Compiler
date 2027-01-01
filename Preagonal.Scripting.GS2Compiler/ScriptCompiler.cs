@@ -1,4 +1,3 @@
-using System.Linq;
 using Preagonal.Scripting.GS2Compiler.ByteCode;
 using Preagonal.Scripting.GS2Compiler.Emission;
 using Preagonal.Scripting.GS2Compiler.Parsing;

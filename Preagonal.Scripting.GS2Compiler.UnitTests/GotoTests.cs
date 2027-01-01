@@ -131,8 +131,8 @@ public class GotoTests : TestBase
 
 		for (var i = 0; i < 3; i++)
 		{
-			Assert.Equal(new int?[] { 5, 6, 5 }, JumpTargets(cycle));
-			Assert.Equal(new int?[] { 6, 6 }, JumpTargets(chain));
+			Assert.Equal([5, 6, 5], JumpTargets(cycle));
+			Assert.Equal([6, 6], JumpTargets(chain));
 		}
 
 		static int?[] JumpTargets(string source)

@@ -251,8 +251,8 @@ public class Gs2FeatureParityTests : TestBase
 		var generatedName     = new Regex(@"^public\.(function_)\d+(_\d+)$", RegexOptions.CultureInvariant);
 		Assert.Equal(expectedFunctions.Where(function => !generatedName.IsMatch(function.Name)), actualFunctions.Where(function => !generatedName.IsMatch(function.Name)));
 		Assert.Equal(
-			expectedFunctions.Where(function => generatedName.IsMatch(function.Name)).Select(function => (Name: generatedName.Replace(function.Name, "$1ID$2"), function.Address)).OrderBy(function => function.Name, StringComparer.Ordinal),
-			actualFunctions.Where(function => generatedName.IsMatch(function.Name)).Select(function => (Name: generatedName.Replace(function.Name, "$1ID$2"), function.Address)).OrderBy(function => function.Name, StringComparer.Ordinal)
+			expectedFunctions.Where(function => generatedName.IsMatch(function.Name)).Select(function => function with { Name = generatedName.Replace(function.Name, "$1ID$2") }).OrderBy(function => function.Name, StringComparer.Ordinal),
+			actualFunctions.Where(function => generatedName.IsMatch(function.Name)).Select(function => function with { Name = generatedName.Replace(function.Name, "$1ID$2") }).OrderBy(function => function.Name, StringComparer.Ordinal)
 		);
 		Assert.Equal(NormalizeStrings(expectedSegments[3], expectedFunctions), NormalizeStrings(actualSegments[3], actualFunctions));
 

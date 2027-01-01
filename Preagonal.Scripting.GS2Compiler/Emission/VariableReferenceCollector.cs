@@ -21,7 +21,7 @@ internal sealed class VariableReferenceCollector(ScriptGrammar grammar)
 			yield break;
 		}
 
-		if (node is IdentifierExpr identifier && identifier.Name is not ("this" or "temp" or "thiso" or "playero" or "pi") && (grammar == ScriptGrammar.GS2 || identifier.Name != "params")) yield return (identifier, inLoop, false);
+		if (node is IdentifierExpr { Name: not ("this" or "temp" or "thiso" or "playero" or "pi") } identifier && (grammar == ScriptGrammar.GS2 || identifier.Name != "params")) yield return (identifier, inLoop, false);
 		if (node is CallExpr call &&
 		    !BuiltInCalls.ContainsKey(call.Name) &&
 		    !NonReversedBuiltInCalls.ContainsKey(call.Name) &&
@@ -36,9 +36,7 @@ internal sealed class VariableReferenceCollector(ScriptGrammar grammar)
 	}
 
 	private bool IsCompiledWithoutCache(AstNode node) =>
-		grammar == ScriptGrammar.GS1
-			? IsGs1EmbeddedExpression(node)
-			: node is WithStmt or StringCastExpr || node is ExprStmt statement && IsUnusedInlineExpression(statement.Expression) || IsGs2InlineExpression(node);
+		grammar == ScriptGrammar.GS1 ? IsGs1EmbeddedExpression(node) : node is WithStmt or StringCastExpr || node is ExprStmt statement && IsUnusedInlineExpression(statement.Expression) || IsGs2InlineExpression(node);
 
 	private static IEnumerable<AstNode> Children(AstNode node) =>
 		node switch
@@ -48,7 +46,7 @@ internal sealed class VariableReferenceCollector(ScriptGrammar grammar)
 			InlineStmt statement        => [statement.Statement],
 			BlockStmt block             => block.Body,
 			IfStmt conditional          => [conditional.Condition, .. conditional.ThenBody, .. conditional.ElseBody],
-			ForStmt loop                => [.. new Expr?[] { loop.Condition, loop.Post }.OfType<Expr>(), .. loop.Body],
+			ForStmt loop                => [.. new[] { loop.Condition, loop.Post }.OfType<Expr>(), .. loop.Body],
 			WhileStmt loop              => [loop.Condition, .. loop.Body],
 			ForEachStmt loop            => [loop.Name, loop.Source, .. loop.Body],
 			SwitchStmt statement        => [statement.Expression, .. statement.Cases.SelectMany(item => item.Labels.OfType<Expr>().Cast<AstNode>().Concat(item.Body))],
@@ -62,7 +60,7 @@ internal sealed class VariableReferenceCollector(ScriptGrammar grammar)
 			ArrayIndexExpr value        => [value.Target, value.Index],
 			MultiArrayIndexExpr value   => [value.Target, .. value.Indices],
 			ArrayLiteralExpr value      => value.Values,
-			InExpr value                => [.. new Expr?[] { value.Expression, value.Lower, value.Upper }.OfType<Expr>()],
+			InExpr value                => [.. new[] { value.Expression, value.Lower, value.Upper }.OfType<Expr>()],
 			StringCastExpr value        => [value.Expression],
 			CastExpr value              => [value.Expression],
 			CallExpr value              => value.Args,

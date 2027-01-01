@@ -261,9 +261,12 @@ internal sealed class Gs2AstBuilder
 		return new InExpr(left, BuildExpression(expressions[0]), expressions.Length > 1 ? BuildExpression(expressions[1]) : null);
 	}
 
-	private Expr BuildComparison(GS2Parser.ComparisonExpressionContext context)         => context.ChildCount == 1 ? BuildConcat(context.concatExpression(0)) : BuildBinaryChain(context, context.concatExpression(), BuildConcat);
-	private Expr BuildConcat(GS2Parser.ConcatExpressionContext context)                 => context.ChildCount == 1 ? BuildAdditive(context.additiveExpression(0)) : BuildBinaryChain(context, context.additiveExpression(), BuildAdditive);
-	private Expr BuildAdditive(GS2Parser.AdditiveExpressionContext context)             => context.ChildCount == 1 ? BuildMultiplicative(context.multiplicativeExpression(0)) : BuildBinaryChain(context, context.multiplicativeExpression(), BuildMultiplicative);
+	private Expr BuildComparison(GS2Parser.ComparisonExpressionContext context) => context.ChildCount == 1 ? BuildConcat(context.concatExpression(0)) : BuildBinaryChain(context, context.concatExpression(), BuildConcat);
+	private Expr BuildConcat(GS2Parser.ConcatExpressionContext context)         => context.ChildCount == 1 ? BuildAdditive(context.additiveExpression(0)) : BuildBinaryChain(context, context.additiveExpression(), BuildAdditive);
+
+	private Expr BuildAdditive(GS2Parser.AdditiveExpressionContext context) =>
+		context.ChildCount == 1 ? BuildMultiplicative(context.multiplicativeExpression(0)) : BuildBinaryChain(context, context.multiplicativeExpression(), BuildMultiplicative);
+
 	private Expr BuildMultiplicative(GS2Parser.MultiplicativeExpressionContext context) => context.ChildCount == 1 ? BuildPrefix(context.prefixExpression(0)) : BuildBinaryChain(context, context.prefixExpression(), BuildPrefix);
 
 	private Expr BuildPrefix(GS2Parser.PrefixExpressionContext context)
@@ -378,7 +381,7 @@ internal sealed class Gs2AstBuilder
 		if (keyCode != null) return new NumberExpr(keyCode);
 		if (text is "playerx" or "playery" or "playerz" or "playerdir" or "playerreading") return new MemberExpr(new IdentifierExpr("player"), text[6..]);
 		if (!text.Contains("::", StringComparison.Ordinal)) return new IdentifierExpr(text);
-		var parts = text.Split("::", StringSplitOptions.None);
+		var parts = text.Split("::");
 		return parts.Length == 2 && !parts[0].StartsWith('$') ? new EnumExpr(parts[0], parts[1]) : new IdentifierExpr(text);
 	}
 

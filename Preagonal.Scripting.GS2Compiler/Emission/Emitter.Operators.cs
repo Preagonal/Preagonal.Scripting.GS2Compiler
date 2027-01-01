@@ -20,7 +20,7 @@ internal sealed partial class Emitter
 				EmitCompoundAssignment(binary, options.PreservePostfixValue);
 				break;
 			case { Op: "&&" or "||" }:
-				if (!options.ControlLogical && !options.LeftNegatedControlAnd && HasNestedLogical(binary, binary.Op)) EmitLogicalChain(binary, options.LogicalInline, options.SuppressedLogicalPatchOffset);
+				if (options is { ControlLogical: false, LeftNegatedControlAnd: false } && HasNestedLogical(binary, binary.Op)) EmitLogicalChain(binary, options.LogicalInline, options.SuppressedLogicalPatchOffset);
 				else EmitLogical(binary, options);
 				break;
 			case { Op: "@" } when _dynamicMethodName:
@@ -125,14 +125,12 @@ internal sealed partial class Emitter
 
 	private void EmitLogical(BinaryExpr logical, EmitOptions options)
 	{
-		var        isAnd               = logical.Op == "&&";
-		var        controlLogical      = options.ControlLogical;
-		List<int>? localSuccessPatches = null;
-		List<int>? localFailPatches    = null;
-		var        localSuccessStart   = 0;
-		var        localFailStart      = 0;
-		if (isAnd && controlLogical && _conditionSuccessPatches.TryPeek(out localSuccessPatches)) localSuccessStart = localSuccessPatches.Count;
-		if (!isAnd && controlLogical && _conditionFailPatches.TryPeek(out localFailPatches)) localFailStart         = localFailPatches.Count;
+		var isAnd               = logical.Op == "&&";
+		var controlLogical      = options.ControlLogical;
+		var localSuccessPatches = isAnd && controlLogical ? PeekPatches(_conditionSuccessPatches) : null;
+		var localFailPatches    = !isAnd && controlLogical ? PeekPatches(_conditionFailPatches) : null;
+		var localSuccessStart   = localSuccessPatches?.Count ?? 0;
+		var localFailStart      = localFailPatches?.Count ?? 0;
 
 		EmitLogicalLeft(logical, options);
 		if (localSuccessPatches != null) ResolveLocalPatches(localSuccessPatches, localSuccessStart, bytecode.OpIndex);
@@ -146,6 +144,8 @@ internal sealed partial class Emitter
 		else if (!isAnd && controlLogical && _conditionSuccessPatches.TryPeek(out var successPatches)) successPatches.Add(loc);
 		else bytecode.PatchShort(loc, LogicalEnd(options.LogicalInline, options.SuppressedLogicalPatchOffset));
 	}
+
+	private static List<int>? PeekPatches(Stack<List<int>> scopes) => scopes.TryPeek(out var patches) ? patches : null;
 
 	private void EmitLogicalLeft(BinaryExpr logical, EmitOptions options)
 	{
@@ -236,9 +236,9 @@ internal sealed partial class Emitter
 		if (binary.Op == "@" && NeedsStringConversion(binary.Left)) bytecode.Emit(Opcode.ConvToString);
 		if ((IsNumericOp(binary.Op) || IsComparisonOp(binary.Op)) && NeedsNumericConversion(binary.Left)) bytecode.Emit(Opcode.ConvToFloat);
 		if (IsComparisonOp(binary.Op) && binary.Left is UnaryExpr { Op: "++" or "--", Postfix: true }) bytecode.Emit(Opcode.ConvToFloat);
-		if (binary.Op == "%" && binary.Left is BinaryExpr { Op: "+=" or "-=" or "*=" or "/=" or "%=" }) bytecode.Emit(Opcode.ConvToFloat);
+		if (binary is { Op: "%", Left: BinaryExpr { Op: "+=" or "-=" or "*=" or "/=" or "%=" } }) bytecode.Emit(Opcode.ConvToFloat);
 		if ((grammar == ScriptGrammar.GS2 ? binary.Op is "&" or "|" or "xor" or "<<" or ">>" : binary.Op == "&") && NeedsNumericConversion(binary.Left)) bytecode.Emit(Opcode.ConvToFloat);
-		if (grammar == ScriptGrammar.GS1 && binary.Op == "@" && binary.Left is StringCastExpr && binary.Right is TernaryExpr) bytecode.Emit(Opcode.ConvToString);
+		if (grammar == ScriptGrammar.GS1 && binary is { Op: "@", Left: StringCastExpr, Right: TernaryExpr }) bytecode.Emit(Opcode.ConvToString);
 		if (grammar == ScriptGrammar.GS1 && IsNumericOp(binary.Op) && UsesPreviewSpriteTernary(binary.Left)) bytecode.Emit(Opcode.ConvToFloat);
 	}
 

@@ -105,7 +105,7 @@ internal sealed partial class Emitter
 
 	private void EmitScriptCall(CallExpr call)
 	{
-		if (call.Name == "join" && call.Args is [StringExpr joinedClass]) JoinedClasses.Add(joinedClass.Value);
+		if (call is { Name: "join", Args: [StringExpr joinedClass] }) JoinedClasses.Add(joinedClass.Value);
 		bytecode.Emit(Opcode.TypeArray);
 		EmitReversed(call.Args);
 		if (TryGetCachedRegister(new IdentifierExpr(call.Name), out var register)) EmitLoadRegister(register);
@@ -137,7 +137,7 @@ internal sealed partial class Emitter
 
 	private void EmitMethodCall(MethodCallExpr call)
 	{
-		if (call.Name == "join" && call.Args is [StringExpr joinedClass]) JoinedClasses.Add(joinedClass.Value);
+		if (call is { Name: "join", Args: [StringExpr joinedClass] }) JoinedClasses.Add(joinedClass.Value);
 		if (TryEmitStringMethod(call) || TryEmitObjectMethod(call)) return;
 		bytecode.Emit(Opcode.TypeArray);
 		EmitReversed(call.Args);

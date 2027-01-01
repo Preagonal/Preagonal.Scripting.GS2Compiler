@@ -10,9 +10,9 @@ internal sealed partial class Gs1AstBuilder
 	private ExprStmt BuildCommand(GS1Parser.BuiltinCommandStatementContext context)
 	{
 		if (context is not GS1Parser.StatementBuiltInCommandContext command) throw Failure(context);
-		var name           = command.COMMAND().GetText().Trim();
-		var args           = command.builtInCommandExpression().Select(BuildBuiltInCommandExpression).ToList();
-		var parameterStart = name switch { "triggeraction" => 3, "setshootparams" => 0, _ => args.Count };
+		var name                                                            = command.COMMAND().GetText().Trim();
+		var args                                                            = command.builtInCommandExpression().Select(BuildBuiltInCommandExpression).ToList();
+		var parameterStart                                                  = name switch { "triggeraction" => 3, "setshootparams" => 0, _ => args.Count };
 		for (var i = 0; i < args.Count && i <= parameterStart; ++i) args[i] = TrimArgument(args[i]);
 		return new((Expr?)BuildAssignmentCommand(command, name, args) ?? (Expr?)BuildStringListCommand(command, name, args) ?? new CallExpr(name, JoinParameters(args, parameterStart)));
 	}
