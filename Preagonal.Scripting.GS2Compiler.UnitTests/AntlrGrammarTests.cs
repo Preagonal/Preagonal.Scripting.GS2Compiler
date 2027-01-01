@@ -4,6 +4,26 @@ namespace Preagonal.Scripting.GS2Compiler.UnitTests;
 
 public class AntlrGrammarTests : TestBase
 {
+	[Theory]
+	[InlineData(".x();")]
+	[InlineData("[0];")]
+	public void Given_postfix_after_new_When_full_context_is_required_Then_bytecode_matches_parenthesized_expression(string postfix)
+	{
+		var expected = Interface.CompileCode($"(new Foo()){postfix}", withHeader: false);
+		var result   = Interface.CompileCode($"new Foo() {postfix}", withHeader: false);
+		Assert.True(expected.Success, expected.ErrMsg);
+		Assert.True(result.Success, result.ErrMsg);
+		Assert.Equal(expected.ByteCode, result.ByteCode);
+	}
+
+	[Fact]
+	public void Given_unclosed_string_When_retried_Then_original_error_line_is_preserved()
+	{
+		var result = Interface.CompileCode("function test() {\n  temp.message = \"unclosed;\n}", withHeader: false);
+		Assert.False(result.Success);
+		Assert.Equal("malformed input at line 2:   temp.message = \"unclosed;\n", result.ErrMsg);
+	}
+
 	public static IEnumerable<object[]> ParserFixtures()
 	{
 		var root = FindRepoRoot();

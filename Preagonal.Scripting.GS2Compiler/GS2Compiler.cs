@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using Antlr4.Runtime;
+using Antlr4.Runtime.Atn;
 using Antlr4.Runtime.Tree;
 using Preagonal.Scripting.GS2Compiler.Enums;
 using Preagonal.Scripting.GSAst;
@@ -140,6 +141,13 @@ internal static class GS2Compiler
 	{
 		public static ParseResult Parse(string code)
 		{
+			var result = Parse(code, PredictionMode.SLL);
+			// A failed lexer may have already consumed input. Retry with a fresh lexer and parser.
+			return result.Program != null ? result : Parse(code, PredictionMode.LL);
+		}
+
+		private static ParseResult Parse(string code, PredictionMode mode)
+		{
 			try
 			{
 				var input    = CharStreams.fromString(code);
@@ -151,6 +159,7 @@ internal static class GS2Compiler
 				parser.RemoveErrorListeners();
 				lexer.AddErrorListener(listener);
 				parser.AddErrorListener(listener);
+				parser.Interpreter.PredictionMode = mode;
 				var script = parser.script();
 				return parser.NumberOfSyntaxErrors == 0 ? new(new Builder().Build(script), null) : new(null, ErrorMessage(code, 1));
 			}
@@ -389,12 +398,14 @@ internal static class GS2Compiler
 				return context.QUESTION() == null ? condition : new TernaryExpr(condition, BuildExpression(context.expression()), BuildConditional(context.conditionalExpression()));
 			}
 
-			private Expr BuildLogicalOr(GS2Parser.LogicalOrExpressionContext context)   => BuildBinaryChain(context, context.logicalAndExpression(), BuildLogicalAnd);
-			private Expr BuildLogicalAnd(GS2Parser.LogicalAndExpressionContext context) => BuildBinaryChain(context, context.bitwiseExpression(), BuildBitwise);
-			private Expr BuildBitwise(GS2Parser.BitwiseExpressionContext context)       => BuildBinaryChain(context, context.equalityExpression(), BuildEquality);
+			// A single operand needs no temporary operand array, operator list or delegate.
+			private Expr BuildLogicalOr(GS2Parser.LogicalOrExpressionContext context)   => context.ChildCount == 1 ? BuildLogicalAnd(context.logicalAndExpression(0)) : BuildBinaryChain(context, context.logicalAndExpression(), BuildLogicalAnd);
+			private Expr BuildLogicalAnd(GS2Parser.LogicalAndExpressionContext context) => context.ChildCount == 1 ? BuildBitwise(context.bitwiseExpression(0)) : BuildBinaryChain(context, context.bitwiseExpression(), BuildBitwise);
+			private Expr BuildBitwise(GS2Parser.BitwiseExpressionContext context)       => context.ChildCount == 1 ? BuildEquality(context.equalityExpression(0)) : BuildBinaryChain(context, context.equalityExpression(), BuildEquality);
 
 			private Expr BuildEquality(GS2Parser.EqualityExpressionContext context)
 			{
+				if (context.ChildCount == 1) return BuildComparison(context.comparisonExpression(0));
 				var comparisons     = context.comparisonExpression();
 				var ranges          = context.rangeExpression();
 				var comparisonIndex = 1;
@@ -417,10 +428,10 @@ internal static class GS2Compiler
 				return new InExpr(left, BuildExpression(expressions[0]), expressions.Length > 1 ? BuildExpression(expressions[1]) : null);
 			}
 
-			private Expr BuildComparison(GS2Parser.ComparisonExpressionContext context)         => BuildBinaryChain(context, context.concatExpression(), BuildConcat);
-			private Expr BuildConcat(GS2Parser.ConcatExpressionContext context)                 => BuildBinaryChain(context, context.additiveExpression(), BuildAdditive);
-			private Expr BuildAdditive(GS2Parser.AdditiveExpressionContext context)             => BuildBinaryChain(context, context.multiplicativeExpression(), BuildMultiplicative);
-			private Expr BuildMultiplicative(GS2Parser.MultiplicativeExpressionContext context) => BuildBinaryChain(context, context.prefixExpression(), BuildPrefix);
+			private Expr BuildComparison(GS2Parser.ComparisonExpressionContext context)         => context.ChildCount == 1 ? BuildConcat(context.concatExpression(0)) : BuildBinaryChain(context, context.concatExpression(), BuildConcat);
+			private Expr BuildConcat(GS2Parser.ConcatExpressionContext context)                 => context.ChildCount == 1 ? BuildAdditive(context.additiveExpression(0)) : BuildBinaryChain(context, context.additiveExpression(), BuildAdditive);
+			private Expr BuildAdditive(GS2Parser.AdditiveExpressionContext context)             => context.ChildCount == 1 ? BuildMultiplicative(context.multiplicativeExpression(0)) : BuildBinaryChain(context, context.multiplicativeExpression(), BuildMultiplicative);
+			private Expr BuildMultiplicative(GS2Parser.MultiplicativeExpressionContext context) => context.ChildCount == 1 ? BuildPrefix(context.prefixExpression(0)) : BuildBinaryChain(context, context.prefixExpression(), BuildPrefix);
 
 			private Expr BuildPrefix(GS2Parser.PrefixExpressionContext context)
 			{
@@ -438,6 +449,7 @@ internal static class GS2Compiler
 			private Expr BuildPostfix(GS2Parser.PostfixExpressionContext context)
 			{
 				var expression = BuildPrimary(context.primaryExpression());
+				if (context.ChildCount == 1) return expression;
 				foreach (var part in context.postfixPart())
 				{
 					if (part.DOT() != null && part.IDENTIFIER() != null)
@@ -532,6 +544,7 @@ internal static class GS2Compiler
 				var keyCode = text switch { "VK_LEFT" => "37", "VK_UP" => "38", "VK_RIGHT" => "39", "VK_DOWN" => "40", "VK_DELETE" => "46", _ => null };
 				if (keyCode != null) return new NumberExpr(keyCode);
 				if (text is "playerx" or "playery" or "playerz" or "playerdir" or "playerreading") return new MemberExpr(new IdentifierExpr("player"), text[6..]);
+				if (!text.Contains("::", StringComparison.Ordinal)) return new IdentifierExpr(text);
 				var parts = text.Split("::", StringSplitOptions.None);
 				return parts.Length == 2 && !parts[0].StartsWith('$') ? new EnumExpr(parts[0], parts[1]) : new IdentifierExpr(text);
 			}
@@ -889,25 +902,25 @@ internal static class GS2Compiler
 			private Expr BuildLogicalOr(GS1Parser.LogicalOrExpressionContext context)
 			{
 				if (context is not GS1Parser.ExpressionLogicOrContext logicalOr) throw Failure(context);
-				return BuildBinaryChain(logicalOr, logicalOr.logicalAndExpression(), BuildLogicalAnd);
+				return logicalOr.ChildCount == 1 ? BuildLogicalAnd(logicalOr.logicalAndExpression(0)) : BuildBinaryChain(logicalOr, logicalOr.logicalAndExpression(), BuildLogicalAnd);
 			}
 
 			private Expr BuildLogicalAnd(GS1Parser.LogicalAndExpressionContext context)
 			{
 				if (context is not GS1Parser.ExpressionLogicAndContext logicalAnd) throw Failure(context);
-				return BuildBinaryChain(logicalAnd, logicalAnd.equalityExpression(), BuildEquality);
+				return logicalAnd.ChildCount == 1 ? BuildEquality(logicalAnd.equalityExpression(0)) : BuildBinaryChain(logicalAnd, logicalAnd.equalityExpression(), BuildEquality);
 			}
 
 			private Expr BuildEquality(GS1Parser.EqualityExpressionContext context)
 			{
 				if (context is not GS1Parser.ExpressionEqualityContext equality) throw Failure(context);
-				return BuildBinaryChain(equality, equality.relationalExpression(), BuildRelational);
+				return equality.ChildCount == 1 ? BuildRelational(equality.relationalExpression(0)) : BuildBinaryChain(equality, equality.relationalExpression(), BuildRelational);
 			}
 
 			private Expr BuildRelational(GS1Parser.RelationalExpressionContext context)
 			{
 				if (context is not GS1Parser.ExpressionRelationalContext relational) throw Failure(context);
-				return BuildBinaryChain(relational, relational.inExpression(), BuildIn);
+				return relational.ChildCount == 1 ? BuildIn(relational.inExpression(0)) : BuildBinaryChain(relational, relational.inExpression(), BuildIn);
 			}
 
 			private Expr BuildAdditive(GS1Parser.AdditiveExpressionContext context)
@@ -971,7 +984,7 @@ internal static class GS2Compiler
 			private Expr BuildExponentiation(GS1Parser.ExponentiationExpressionContext context)
 			{
 				if (context is not GS1Parser.ExpressionExponentiationContext exponentiation) throw Failure(context);
-				return BuildBinaryChain(exponentiation, exponentiation.unaryExpression(), BuildUnary);
+				return exponentiation.ChildCount == 1 ? BuildUnary(exponentiation.unaryExpression(0)) : BuildBinaryChain(exponentiation, exponentiation.unaryExpression(), BuildUnary);
 			}
 
 			private Expr BuildUnary(GS1Parser.UnaryExpressionContext context)
