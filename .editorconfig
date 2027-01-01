@@ -110,3 +110,8 @@ tab_width = 4
 indent_style = space
 indent_size = 4
 tab_width = 4
+
+[Preagonal.Scripting.GS2Compiler.UnitTests/**.cs]
+# Test names follow Given_When_Then, and expected arrays read best next to the assertion.
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1861.severity = none

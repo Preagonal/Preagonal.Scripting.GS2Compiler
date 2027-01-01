@@ -67,7 +67,7 @@ internal sealed partial class Gs1AstBuilder
 		var  arguments = context.expression();
 		Expr player    = arguments.Length == 1 ? new ArrayIndexExpr(new IdentifierExpr("players"), BuildExpression(arguments[0])) : new IdentifierExpr("player");
 		if (PlayerProperty(code) is { } property) return new MemberExpr(player, property);
-		if (code.StartsWith("#P", StringComparison.Ordinal) || code.StartsWith("#C", StringComparison.Ordinal)) return BuildIndexedProperty(code, arguments, player) ?? new StringExpr(context.GetText());
+		if (code.StartsWith("#P", StringComparison.Ordinal) || code.StartsWith("#C", StringComparison.Ordinal)) return (Expr?)BuildIndexedProperty(code, arguments, player) ?? new StringExpr(context.GetText());
 		return BuildNamedCode(code, arguments, player) ?? BuildTextCode(code, arguments) ?? new StringExpr(context.GetText());
 	}
 
@@ -88,11 +88,11 @@ internal sealed partial class Gs1AstBuilder
 			_    => null,
 		};
 
-	private Expr? BuildIndexedProperty(string code, GS1Parser.ExpressionContext[] arguments, Expr player)
+	private ArrayIndexExpr? BuildIndexedProperty(string code, GS1Parser.ExpressionContext[] arguments, Expr player)
 	{
 		var index = int.TryParse(code.AsSpan(2), out var value) ? new NumberExpr(value.ToString(CultureInfo.InvariantCulture)) : arguments.Length == 1 ? BuildExpression(arguments[0]) : null;
 		if (index == null) return null;
-		return new ArrayIndexExpr(new MemberExpr(code.Length > 2 ? player : new IdentifierExpr("player"), code[1] == 'P' ? "attr" : "colors"), index);
+		return new(new MemberExpr(code.Length > 2 ? player : new IdentifierExpr("player"), code[1] == 'P' ? "attr" : "colors"), index);
 	}
 
 	private Expr? BuildNamedCode(string code, GS1Parser.ExpressionContext[] arguments, Expr player) =>

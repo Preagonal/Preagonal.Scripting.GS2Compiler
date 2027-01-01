@@ -2,9 +2,7 @@
 
     <PropertyGroup>
         <ImplicitUsings>false</ImplicitUsings>
-        <Nullable>enable</Nullable>
         <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
-        <LangVersion>latest</LangVersion>
         <Title>GS2Compiler</Title>
         <Authors>Preagonal</Authors>
         <Copyright>Preagonal 2026</Copyright>
@@ -17,7 +15,6 @@
         <AssemblyVersion>1.0.0</AssemblyVersion>
         <FileVersion>1.0.0</FileVersion>
         <NeutralLanguage>en-US</NeutralLanguage>
-        <TargetFramework>net11.0</TargetFramework>
         <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
         <IsAotCompatible>true</IsAotCompatible>
         <UseLocalGSAst Condition="'$(Configuration)' == 'Debug'">false</UseLocalGSAst>

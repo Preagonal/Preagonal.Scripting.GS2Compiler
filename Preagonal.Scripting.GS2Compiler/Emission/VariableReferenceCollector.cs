@@ -10,11 +10,7 @@ internal sealed class VariableReferenceCollector(ScriptGrammar grammar)
 {
 	public IEnumerable<(Expr Expression, bool InLoop, bool Rebind)> Collect(AstNode node, bool inLoop = false)
 	{
-		if (grammar == ScriptGrammar.GS2 && node is ExprStmt unused && IsUnusedInlineExpression(unused.Expression)) yield break;
-		if (grammar == ScriptGrammar.GS2 && node is WithStmt) yield break;
-		if (grammar == ScriptGrammar.GS2 && node is StringCastExpr) yield break;
-		if (grammar == ScriptGrammar.GS1 && IsGs1EmbeddedExpression(node)) yield break;
-		if (grammar == ScriptGrammar.GS2 && IsGs2InlineExpression(node)) yield break;
+		if (IsCompiledWithoutCache(node)) yield break;
 		if (grammar == ScriptGrammar.GS2 && node is ForEachStmt { Name: MemberExpr { Object: IdentifierExpr { Name: "temp" } } loopName }) yield return (loopName, true, true);
 		if (grammar == ScriptGrammar.GS2 && node is MethodCallExpr { Object: IdentifierExpr { Name: "this" or "thiso" } } method) yield return (new MemberExpr(method.Object, method.Name), inLoop, false);
 		if (grammar == ScriptGrammar.GS2 && node is DynamicMemberExpr { Object: IdentifierExpr { Name: "this" } } dynamicMember) yield return (dynamicMember.Object, inLoop, false);
@@ -38,6 +34,11 @@ internal sealed class VariableReferenceCollector(ScriptGrammar grammar)
 		foreach (var reference in Collect(child, inLoop || node is ForStmt or WhileStmt or ForEachStmt))
 			yield return reference;
 	}
+
+	private bool IsCompiledWithoutCache(AstNode node) =>
+		grammar == ScriptGrammar.GS1
+			? IsGs1EmbeddedExpression(node)
+			: node is WithStmt or StringCastExpr || node is ExprStmt statement && IsUnusedInlineExpression(statement.Expression) || IsGs2InlineExpression(node);
 
 	private static IEnumerable<AstNode> Children(AstNode node) =>
 		node switch

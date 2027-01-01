@@ -1,6 +1,5 @@
 using System;
 using System.Runtime.InteropServices;
-using Preagonal.Scripting.GS2Compiler;
 
 namespace Preagonal.Scripting.GS2Compiler.Native;
 

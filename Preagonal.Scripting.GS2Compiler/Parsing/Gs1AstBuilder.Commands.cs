@@ -14,7 +14,7 @@ internal sealed partial class Gs1AstBuilder
 		var args           = command.builtInCommandExpression().Select(BuildBuiltInCommandExpression).ToList();
 		var parameterStart = name switch { "triggeraction" => 3, "setshootparams" => 0, _ => args.Count };
 		for (var i = 0; i < args.Count && i <= parameterStart; ++i) args[i] = TrimArgument(args[i]);
-		return new(BuildAssignmentCommand(command, name, args) ?? BuildStringListCommand(command, name, args) ?? new CallExpr(name, JoinParameters(args, parameterStart)));
+		return new((Expr?)BuildAssignmentCommand(command, name, args) ?? (Expr?)BuildStringListCommand(command, name, args) ?? new CallExpr(name, JoinParameters(args, parameterStart)));
 	}
 
 	private BinaryExpr? BuildAssignmentCommand(GS1Parser.StatementBuiltInCommandContext command, string name, List<Expr> args)
@@ -37,13 +37,13 @@ internal sealed partial class Gs1AstBuilder
 		}
 	}
 
-	private Expr? BuildStringListCommand(GS1Parser.StatementBuiltInCommandContext command, string name, List<Expr> args) =>
+	private MethodCallExpr? BuildStringListCommand(GS1Parser.StatementBuiltInCommandContext command, string name, List<Expr> args) =>
 		(name, args.Count) switch
 		{
-			("addstring", 2)     => new MethodCallExpr(BuildStringList(command), "add", [AsString(args[1])]),
-			("deletestring", 2)  => new MethodCallExpr(BuildStringList(command), "delete", [new CastExpr("float", args[1])]),
-			("replacestring", 3) => new MethodCallExpr(BuildStringList(command), "replace", [new CastExpr("float", args[1]), AsString(args[2])]) { IsGs1Embedded = true },
-			("removestring", 2)  => new MethodCallExpr(BuildStringList(command), "remove", [AsString(args[1])]) { IsGs1Embedded                                  = true },
+			("addstring", 2)     => new(BuildStringList(command), "add", [AsString(args[1])]),
+			("deletestring", 2)  => new(BuildStringList(command), "delete", [new CastExpr("float", args[1])]),
+			("replacestring", 3) => new(BuildStringList(command), "replace", [new CastExpr("float", args[1]), AsString(args[2])]) { IsGs1Embedded = true },
+			("removestring", 2)  => new(BuildStringList(command), "remove", [AsString(args[1])]) { IsGs1Embedded                                  = true },
 			_                    => null,
 		};
 
