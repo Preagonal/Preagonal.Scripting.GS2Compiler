@@ -1,0 +1,78 @@
+const A = 5; enum E { X, Y = 5, Z = -2, W } function f() { temp.a = A + E.X + E.Y + E.Z + E.W + E.Q; }
+enum { A, B } function f() { temp.a = A; }
+function f() { for (temp.a : this.list) { echo(temp.a); continue; } for (b : c) echo(b); }
+function f() { for (temp.i = 0; temp.i < 5; temp.i++) { if (temp.i == 2) continue; if (temp.i == 3) break; } }
+function f() { for (;;) { break; } }
+function f() { while (this.a < 5) this.a++; }
+function f() { outer: for (i = 0; i < 5; i++) { for (j = 0; j < 5; j++) { if (j == 2) continue outer; if (j == 3) break outer; } } }
+function f() { goto missing; }
+function f() { goto end; this.a = 1; end: this.a = 2; }
+function f() { switch (this.a) { case 1: case 2: this.b = 1; break; case "x": this.b = 2; default: this.b = 3; } }
+function f() { switch (this.a) { case playerenters: break; } } switch (washit) { case playerenters: this.a = mousedown; break; default: this.b = 1; }
+function f() { with (this.a) { this.b = 1; return 5; } }
+function f() { if (this.a) return 1; else return 2; }
+function f() { if (this.a) { } else { } }
+function f() { if (true) { } }
+function f() { if (!(this.a && this.b) || this.c) this.d = 1; }
+function f() { if (this.a && (this.b || this.c) && !this.d) this.e = 1; }
+function f() { if ((this.a || this.b) && this.c || this.d) this.e = 1; }
+function f() { temp.a = this.a || this.b || this.c; temp.b = this.a && this.b && this.c; }
+function f() { temp.a = this.a ? 1 : this.b ? 2 : 3; temp.b = (temp.a = 5) ? 1 : 2; }
+function f() { temp.a = b = c = 5; this.x[1] = this.y[2] = 3; this.x[1, 2] = this.y = 3; }
+function f() { this.x[1] += 1; this.x[1, 2] += 1; this.x @= "a"; this.x[1] @= b; this.x[1, 2] @= "c"; temp.a = (this.x += 5); }
+function f() { a += 1; a -= 1; a *= 1; a /= 1; a ^= 1; a %= 1; a <<= 1; a >>= 1; }
+function f() { a = b & c | d xor e << f >> g; a = ~b; a = 6 & 3 | 8; a = 1 << 3; a = 5 / 0; a = 5 % 0; a = pi * 2; }
+function f() { a = b @ c; a = "x" @ "y"; a = "x" SPC "y"; a = b NL c; a = b TAB c; }
+function f() { a = b in c; a = b in |1, 5|; a = b in <1, 5>; a = b in |x, y>; }
+function f() { a++; ++a; a--; --a; b = a++; b = ++a; b = a--; b = --a; }
+function f() { a = int(b); a = float(b); a = _("text"); a = _(b); a = @b; a = -b; a = !b; a = -5; a = -5.5; }
+function f() { a = 127; a = 128; a = 32767; a = 32768; a = 2147483647; a = 2147483648; a = 99999999999; a = -99999999999; a = 0.000001; a = 1.123456789; a = 0xFF; }
+function f() { a = sin(1) + cos(b) + arctan(c) + abs(d) + exp(e) + vecx(g) + vecy(h) + char(i); }
+function f() { a = random(0, b) + min(1, c) + max(d, 2) + log(2, e) + pow(2, f) + getangle(a, b) + getdir(c, d); }
+function f() { a = arraylen(b); a = sarraylen(c); waitfor(this, "x", 5); sleep(1); sleep(a); setarray(b, 5); a = makevar("x" @ b); (@"x") = 5; a = format("%s", b); }
+function f() { a.size(); a = b.size(); a = b.type(); a = b.indices(); a = b.indices(1); a = b.link(); a = b.index(1); a = b.length(); a = "abc".length(); }
+function f() { a = b.substring(1); a = b.substring(1, c); a = b.pos("x"); a = b.charat(1); a = b.starts("x"); a = b.ends(c); a = b.trim(); }
+function f() { a = b.tokenize(); a = b.tokenize(","); a = b.positions("x"); a = b.subarray(1); a = b.subarray(1, 2); }
+function f() { b.clear(); b.add(1); b.add(c); b.delete(0); b.delete(c); b.insert(0, c); b.insert(c, d); b.remove(c); b.replace(0, c); b.replace(c, d); }
+function f() { a = b.lower(); a = b.upper(); a = "X".lower(); a = b[1].size(); a = b[1].type(); b[1].add(5); b[1].clear(); }
+function f() { a.b(); a.b(1, c); a.(@b)(); a.("x" @ b)(1); this.(@b)(2); a = this.(@b); a = c.(@b); this.(@b) = 5; thiso.b(); a.b().c(); a.b(1)(2); }
+function f() { new GuiControl("X") { x = 5; new GuiChild("Y") { y = 6; } } }
+function f() { a = new TStaticVar(); a = new TSocket("b"); a = new [5]; a = new [5][b]; a = new GuiControl(playerenters); }
+function f() { a = function(b, c) { return b + c; }; a = function() { foo(); }; }
+function f(a, b, c) { params[0] = a; echo(params.size()); for (i = 0; i < params.size(); i++) echo(params[i]); }
+function f() { this.a = this.b + this.b + this.b + this.b + this.b; temp.c = temp.d + temp.d + temp.d + temp.d + temp.d; }
+function f() { for (i = 0; i < 5; i++) { this.a += this.b * i; temp.c = c; thiso.d = player.x; } }
+public function f() { return; } function a.g() { return 5; } public function a.b.h() { } function onServerListerConnect() { } public function universe.x() { }
+function f() { } function f() { return 1; } f(); g();
+function f() { return f(1)(2); } function aa() { } function bb() { } function cc() { }
+function f() { a = true; a = false; a = null; a = {1, "b", c}; a = {}; a = {{1}, {2, 3}}; }
+function f() { a = this; a = thiso; a = temp; a = player; a = playero; a = level; a = pi; a = this.a.b.c; a = this.a[1].b; }
+function f() { join("x"); this.join("y"); join(a); "text"; 5; a; int(b); b.size(); sleep(2); }
+if (playerenters || washit) { for (a : mousedown) { b = keypressed; } while (exploded) { new X(waspelt) { c = wasshot; } } for (a = mouseup; playerchats; b = playerhurt) { } with (playerdies) { } return playerleaves; }
+a = b.(@playerenters); a = b[washit]; a = b[washit, exploded]; a = b(mousedown)(mouseup); b.c(keypressed); b.(@wasshot)(waspelt); a = @playerdies; a = new [playerchats]; a = {playerhurt}; a = playerleaves in |emoticon, mousewheel|;
+function f() { a == b; if (a == "x" && b != 5 && c < 1 && d <= 2 && e > 3 && f >= 4) g(); if (a < b++) h(); a = (b == c) == d; }
+function f() { if (a) { return 1; } else if (b) { return 2; } else { return 3; } }
+function f() { a = "quote \" and \\ slash \n newline"; a = 'single'; a = "unicode é 漢 😀"; }
+function f() { a = 
+function f() { a = 5 }
+function f( { }
+const = 5;
+enum E { X = 99999999999 }
+/* comment */ // line
+function f() { ; ; { } { ; } }
+function f() { for (temp.a : temp.a) { temp.b = temp.a; } for (temp.a : this.x) { temp.c += temp.a; } }
+a = b in |playerenters, washit|;
+a = (playerhurt ? playerdies : mousedown); a = -emoticon; a = @compusdied; a = int(wasshot); b[1] = c[exploded];
+for (a : playerenters) { b = 1; }
+with (playerenters) { b = washit; }
+new X(playerenters) { b = washit; }
+return playerenters;
+function f() { a @= b ? 1 : 2; a = (b ? 1 : 2) @ 3; a = (b ? 1 : 2) + 3; a = -(b ? 1 : 2); }
+function f() { if (a = 5) b = 1; while (a = 5) b = 1; if (!(a = 5)) b = 1; if ((a = 5) && b) c = 1; }
+function f() { a = {}.size(); a = {1, 2}[0]; a = (@b).c; a = b.c.d(); a = b[1][2]; b[1][2] = 3; b[1][2] += 3; a = b[c]; }
+function f() { while (true) { if (a) break; } while (a && b || c) { continue; } for (; a && b;) { } }
+function f() { switch (a) { default: b = 1; } switch (a) { case 1: return 1; } switch (a) { } }
+function f() { a = pi; a = -pi; a = 1 + 2 * 3; a = 2 ^ 10; a = 10 % 3; a = 7 / 2; a = 1 == 1; a = true || b; a = false && b; }
+function f() { if (a) if (b) c = 1; else c = 2; if (a || b) c = 3; else if (a && b) c = 4; }
+function f() { a = b.c.size(); a.b.c.clear(); this.x.y = 5; this.x.y++; this.x.y += this.x.y; this.x.y.z(); }
+function f() { this.timer = 0.05; setTimer(0.05); this.setTimer(1); triggeraction(0, 0, "x", a, b, c); }
